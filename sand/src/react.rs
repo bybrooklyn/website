@@ -41,7 +41,7 @@ impl World {
         let line = &REACTIONS[k];
         self.fired[k] += 1;
         let hot = temperature(cell).max(line.hot).max(crate::materials::MATERIALS[line.a_becomes as usize].made);
-        self.cells[at] = with_temperature(with_state((cell & 0xffff_ff00) | line.a_becomes as u32, self.clock, 0), hot);
+        self.cells[at] = with_temperature(with_state((cell & 0xffff_ff00) | line.a_becomes as u32, 0, 0), hot);
         self.touch(x, y, x, y);
         self.warmed(x, y, x, y);
         true

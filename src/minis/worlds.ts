@@ -24,6 +24,8 @@ export interface Opened {
 
 /** The most cells a world may have to be opened: the largest the page makes, 2400 by 1200. */
 export const MOST_CELLS = 2400 * 1200;
+/** The longest either side of a world may be, matching the engine's `create`. */
+export const MOST_SIDE = 4096;
 /** The longest text that is read at all, from an address or a file. */
 export const MOST_TEXT = 12_000_000;
 /** The longest a link may be before the world is saved as a file instead. */
@@ -92,7 +94,7 @@ export function decode(bytes: Uint8Array): Opened | undefined {
     const width = bytes[1]! | (bytes[2]! << 8);
     const height = bytes[3]! | (bytes[4]! << 8);
     const striped = bytes[5]!;
-    if (width < 1 || height < 1 || width * height > MOST_CELLS || striped >= STRIPED) return undefined;
+    if (width < 1 || height < 1 || width > MOST_SIDE || height > MOST_SIDE || width * height > MOST_CELLS || striped >= STRIPED) return undefined;
     const tokens = new Uint8Array(width * height);
     let [at, filled] = [6, 0];
     while (at < bytes.length) {

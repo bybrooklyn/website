@@ -378,8 +378,8 @@ float wobble(float x) {
 vec3 sheen(vec3 rgb, uvec4 raw, ivec2 at, bool edges) {
     ivec2 last = textureSize(cells, 0) - 1;
     float x = float(at.x), y = float(at.y);
-    uint above = texelFetch(cells, clamp(at - ivec2(0, 1), ivec2(0), last), 0).r;
-    uint below = texelFetch(cells, clamp(at + ivec2(0, 1), ivec2(0), last), 0).r;
+    uint above = at.y > 0 ? texelFetch(cells, at - ivec2(0, 1), 0).r : 0u;
+    uint below = at.y < last.y ? texelFetch(cells, at + ivec2(0, 1), 0).r : 0u;
     float swirl = sin(x * 0.09 + sin(y * 0.13 + time * 0.4) * 2.0 + time * 0.25) * sin(y * 0.11 - x * 0.03 + time * 0.3);
     vec3 body = film(x * 0.012 + y * 0.02 + swirl * 0.35 + time * 0.05);
     rgb = mix(rgb, rgb * 0.55 + body * 0.35, ${SHEEN.body.toFixed(2)} * smoothstep(0.1, 0.9, swirl * 0.5 + 0.5));
@@ -703,12 +703,13 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
             if (!grid || !pairs || !fars) return;
             send(bytes, stride, border, from, to);
             if (!stale && !this.living) return;
+            const changed = stale;
             stale = false;
             g.bindVertexArray(empty);
             bind(0, grid);
             bind(1, colors);
             const [wide, high] = half();
-            if (effects) {
+            if (effects && changed) {
                 // The light and the haze, gathered at half size, then blurred across and down, and the
                 // blurred light across and down again at the halo's size: only over the part of the grid
                 // the canvas shows and as far round it as the halo reaches, which in a grid far larger

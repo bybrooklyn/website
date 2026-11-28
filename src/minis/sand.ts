@@ -86,8 +86,13 @@ export default function sand(m: Mote): Scene {
     /** The world as the core has made it: its size as it is kept, and the size of a block of the wind's field and how many there are across. */
     let world: { columns: number; rows: number; gust: number; gusts: number } | undefined;
     /** What the world was doing at the last frame the core sent, and the wind's field as it last sent it. */
-    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, took: 0 };
+    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, living: false, took: 0 };
     let winds: Int8Array | undefined;
+    /** Aborted in `destroy` to take down every listener this scene adds. */
+    const stop = new AbortController();
+    const { signal } = stop;
+    let boxObserver: ResizeObserver | undefined;
+    const timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
     /** Whether the core has a graphics card to draw with. */
     let drawn = true;
     /** A frame has been asked for and not yet come; something has been told to the core since the last was asked for; time not yet given to it; and one step is asked for while paused. */
@@ -534,9 +539,17 @@ export default function sand(m: Mote): Scene {
             shapes.append(el("label", {}, input, one));
         }
         const say = (button: HTMLButtonElement, words: string, rest: string) => {
+            const prior = timers.get(button);
+            if (prior !== undefined) clearTimeout(prior);
             button.style.minWidth = `${button.offsetWidth}px`;
             button.textContent = words;
-            setTimeout(() => (button.textContent = rest), SAID);
+            timers.set(
+                button,
+                setTimeout(() => {
+                    timers.delete(button);
+                    button.textContent = rest;
+                }, SAID),
+            );
         };
         const share = el("button", { type: "button", class: "quiet sand-link", textContent: "copy link to this world" });
         share.onclick = async () => {
@@ -544,7 +557,7 @@ export default function sand(m: Mote): Scene {
             // as it is seen: a world turned to turn its gravity is sent the way up it looks, and falls down again when opened
             const answer = await ask({ t: "tokens", id: 0 });
             const size = frame();
-            if (answer.t !== "tokens" || !size) return;
+            if (!answer || answer.t !== "tokens" || !size) return;
             const [kept, across] = [answer.tokens, answer.width];
             const seen = turned
                 ? Uint8Array.from({ length: size.columns * size.rows }, (_, k) => {
@@ -578,11 +591,15 @@ export default function sand(m: Mote): Scene {
         };
         // a world saved as a file can be dropped anywhere on the mini
         const host = m.canvas.parentElement!;
-        host.addEventListener("dragover", (event) => event.preventDefault());
-        host.addEventListener("drop", (event) => {
-            event.preventDefault();
-            void fromFile(event.dataTransfer?.files[0]);
-        });
+        host.addEventListener("dragover", (event) => event.preventDefault(), { signal });
+        host.addEventListener(
+            "drop",
+            (event) => {
+                event.preventDefault();
+                void fromFile(event.dataTransfer?.files[0]);
+            },
+            { signal },
+        );
 
         // world, view, forces and share fold away behind their words, all on one line, so that the column fits
         // beside the stage at a laptop's size; each opens under the line, growing from the word pressed, and
@@ -623,8 +640,9 @@ export default function sand(m: Mote): Scene {
         // several groups are open, it scrolls, and shows by a fade at its foot that more lies below
         box.append(group("materials"), picks, ...line("brush", size), shapes, words, ...blocks, chooser);
         const below = () => box.classList.toggle("more-below", box.scrollTop + box.clientHeight < box.scrollHeight - 2);
-        box.addEventListener("scroll", below, { passive: true });
-        new ResizeObserver(below).observe(box);
+        box.addEventListener("scroll", below, { passive: true, signal });
+        boxObserver = new ResizeObserver(below);
+        boxObserver.observe(box);
         // the swatches are drawn once they have their size
         requestAnimationFrame(() => {
             for (const one of swatches) paint(one.canvas, one.material);
@@ -658,41 +676,46 @@ export default function sand(m: Mote): Scene {
     // the view for as long as they are held, plus and minus bring it nearer and farther, Home shows the
     // whole world, and Escape brings the stage back from filling the window.
     const host = m.canvas.parentElement!;
-    host.addEventListener("keydown", (event) => {
-        if (m.preview) return;
-        const target = event.target as HTMLElement;
-        const on = target === m.canvas ? "canvas" : target instanceof HTMLInputElement ? (target.type === "range" ? "slider" : target.type === "radio" ? "button" : "text") : "button";
-        // Control with Z undoes a stroke, with Shift as well or with Y redoes it
-        if ((event.ctrlKey || event.metaKey) && !event.altKey && on !== "text" && ["z", "y"].includes(event.key.toLowerCase())) {
-            const redo = event.key.toLowerCase() === "y" || event.shiftKey;
-            back(redo);
+    host.addEventListener(
+        "keydown",
+        (event) => {
+            if (m.preview) return;
+            const target = event.target as HTMLElement;
+            const radio = target instanceof HTMLInputElement && target.type === "radio";
+            const on = target === m.canvas ? "canvas" : target instanceof HTMLInputElement ? (target.type === "range" ? "slider" : radio ? "button" : "text") : "button";
+            // Control with Z undoes a stroke, with Shift as well or with Y redoes it
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && on !== "text" && ["z", "y"].includes(event.key.toLowerCase())) {
+                const redo = event.key.toLowerCase() === "y" || event.shiftKey;
+                back(redo);
+                event.preventDefault();
+                return;
+            }
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.key in ARROWS && on !== "slider" && on !== "text" && !radio) {
+                moving.add(event.key);
+                m.wake();
+                event.preventDefault();
+                return;
+            }
+            if (event.key === "Escape" && filled) {
+                setFilled(false);
+                event.preventDefault();
+                return;
+            }
+            const action = keyAction(event.key, on);
+            if (!action) return;
+            if (action === "larger" || action === "smaller") resize(action === "larger" ? 1 : -1);
+            else if (action === "pause") setPaused(!paused);
+            else if (action === "slow") setSlow(!slow);
+            else if (action === "nearer" || action === "farther") zoomBy(action === "nearer" ? 1 : -1);
+            else if (action === "all") seeAll();
+            else if (!pick(action.pick)) return;
             event.preventDefault();
-            return;
-        }
-        if (event.metaKey || event.ctrlKey || event.altKey) return;
-        if (event.key in ARROWS && on !== "slider" && on !== "text") {
-            moving.add(event.key);
-            m.wake();
-            event.preventDefault();
-            return;
-        }
-        if (event.key === "Escape" && filled) {
-            setFilled(false);
-            event.preventDefault();
-            return;
-        }
-        const action = keyAction(event.key, on);
-        if (!action) return;
-        if (action === "larger" || action === "smaller") resize(action === "larger" ? 1 : -1);
-        else if (action === "pause") setPaused(!paused);
-        else if (action === "slow") setSlow(!slow);
-        else if (action === "nearer" || action === "farther") zoomBy(action === "nearer" ? 1 : -1);
-        else if (action === "all") seeAll();
-        else if (!pick(action.pick)) return;
-        event.preventDefault();
-    });
-    host.addEventListener("keyup", (event) => moving.delete(event.key));
-    host.addEventListener("focusout", () => moving.clear());
+        },
+        { signal },
+    );
+    host.addEventListener("keyup", (event) => moving.delete(event.key), { signal });
+    host.addEventListener("focusout", () => moving.clear(), { signal });
     // The wheel sizes the brush, and with Control (as a trackpad's pinch is told) zooms toward the pointer,
     // a stop for each notch; but only while the mini has the keyboard, so that it never stops the page
     // scrolling past.
@@ -709,9 +732,9 @@ export default function sand(m: Mote): Scene {
                 wheeled -= Math.sign(wheeled) * MOVES.notch;
             }
         },
-        { passive: false },
+        { passive: false, signal },
     );
-    m.canvas.addEventListener("pointerleave", () => m.wake());
+    m.canvas.addEventListener("pointerleave", () => m.wake(), { signal });
 
     /** Grows the stage to fill the window, from where it is, or brings it back to its place in the page. */
     const setFilled = (on: boolean) => {
@@ -784,14 +807,18 @@ export default function sand(m: Mote): Scene {
             if (message.winds) winds = message.winds;
             listen(stats.taken);
             if (before.past !== stats.past || before.future !== stats.future || before.windy > 0 !== stats.windy > 0) render();
-            if (stats.awake > 0 || stats.shaking > 0 || dirty) m.wake();
+            if (stats.awake > 0 || stats.shaking > 0 || (!paused && stats.living && !calm()) || dirty) m.wake();
         } else if (message.t === "flooded" || message.t === "tokens") {
             answers.get(message.id)?.(message);
             answers.delete(message.id);
         } else drawn = false;
     };
     /** Questions put to the core and not yet answered. */
-    const answers = new Map<number, (message: FromCore) => void>();
+    const answers = new Map<number, (message: FromCore | undefined) => void>();
+    const cancelAnswers = () => {
+        for (const done of answers.values()) done(undefined);
+        answers.clear();
+    };
     let asked = 0;
     /** Sends a message to the core, on the worker or here. */
     let post: (message: ToCore, transfer?: Transferable[]) => void = () => {};
@@ -804,7 +831,7 @@ export default function sand(m: Mote): Scene {
     };
     /** Asks the core something it answers by a message of its own. */
     const ask = (message: Extract<ToCore, { id: number }>) =>
-        new Promise<FromCore>((resolve) => {
+        new Promise<FromCore | undefined>((resolve) => {
             const id = ++asked;
             answers.set(id, resolve);
             tell({ ...message, id });
@@ -817,7 +844,10 @@ export default function sand(m: Mote): Scene {
     if (!m.preview && m.link.get("thread") !== "page" && typeof Worker === "function" && "transferControlToOffscreen" in under) {
         worker = new Worker(new URL("./sand-worker.ts", import.meta.url), { type: "module" });
         worker.onmessage = (event: MessageEvent<FromCore>) => told(event.data);
-        worker.onerror = () => (drawn = false);
+        worker.onerror = () => {
+            drawn = false;
+            cancelAnswers();
+        };
         const made = worker;
         post = (message, transfer) => made.postMessage(message, transfer ?? []);
         const handed = under.transferControlToOffscreen();
@@ -836,7 +866,7 @@ export default function sand(m: Mote): Scene {
             open(opened);
         });
     };
-    if (!m.preview) window.addEventListener("hashchange", followed);
+    if (!m.preview) window.addEventListener("hashchange", followed, { signal });
 
     /** Which part of `SHOW` the small world is in, and when it began the round. */
     let showing = -1;
@@ -1006,12 +1036,17 @@ export default function sand(m: Mote): Scene {
             if (pouring !== undefined || dragged) return;
             const cell = cellAt(hand);
             if (shape === "fill") {
-                if (blowing) return;
+                if (blowing) {
+                    note = { words: "wind is on", x: hand.x, y: hand.y, until: m.time + SAID / 1000 };
+                    m.wake();
+                    return;
+                }
                 // a closed space, filled at a press; one not closed is left as it is, and says so beside the press
                 forgetLink();
                 const [x, y, words] = [hand.x, hand.y, poured ? "not closed" : "nothing there"];
-                void ask({ t: "flood", id: 0, of: poured?.number ?? 0, x: cell[0], y: cell[1], most: FILL_MOST }).then((answer) => {
-                    if (answer.t !== "flooded" || answer.filled) return;
+                const stripes = poured?.striped ? stripesOf(flag) : undefined;
+                void ask({ t: "flood", id: 0, of: poured?.number ?? 0, x: cell[0], y: cell[1], most: FILL_MOST, ...(stripes ?? {}) }).then((answer) => {
+                    if (!answer || answer.t !== "flooded" || answer.filled) return;
                     note = { words, x, y, until: m.time + SAID / 1000 };
                     m.wake();
                 });
@@ -1077,10 +1112,15 @@ export default function sand(m: Mote): Scene {
         keydown(name) {
             if (name === "action") setPaused(!paused);
         },
-        resting: () => !m.preview && (!world || (pouring === undefined && !glide && !note && moving.size === 0 && !waiting && !dirty && !single && (paused || (stats.shaking === 0 && stats.awake === 0)))),
+        resting: () => !m.preview && (!world || (pouring === undefined && !glide && !note && moving.size === 0 && !waiting && !dirty && !single && (paused || (stats.shaking === 0 && stats.awake === 0 && !(stats.living && !calm()))))),
         debug: () => (world ? [`steps ${stats.steps}`, `awake chunks ${stats.awake}`, `world ${world.columns} by ${world.rows}`, `a cell is ${view.zoom.toFixed(2)} pixels`, `a frame of the world took ${stats.took.toFixed(1)} ms${worker ? ", in a worker" : ""}`] : []),
         destroy() {
-            window.removeEventListener("hashchange", followed);
+            stop.abort();
+            boxObserver?.disconnect();
+            for (const timer of timers.values()) clearTimeout(timer);
+            timers.clear();
+            cancelAnswers();
+            sound?.dispose();
             holder?.remove();
             post({ t: "end" });
             worker?.terminate();

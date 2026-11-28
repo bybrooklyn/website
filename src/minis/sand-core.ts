@@ -78,7 +78,7 @@ export type ToCore =
     | { t: "keep" }
     | { t: "back"; redo: boolean }
     | { t: "clear" }
-    | { t: "flood"; id: number; of: number; x: number; y: number; most: number }
+    | { t: "flood"; id: number; of: number; x: number; y: number; most: number; first?: number; count?: number }
     | { t: "tokens"; id: number }
     | { t: "frame"; dt: number; paused: boolean; once?: boolean; slow?: boolean }
     | { t: "end" };
@@ -99,6 +99,8 @@ export interface Stats {
     future: number;
     /** How many steps of a shake are left. */
     shaking: number;
+    /** Whether the world holds anything drawn as moving on its own (oil's sheen). */
+    living: boolean;
     /** How long the stepping and the drawing took, in milliseconds. */
     took: number;
 }
@@ -122,10 +124,14 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
     let at: Place | undefined;
     /** The material whose shade is a stripe's color, for keeping a world: pride sand. */
     let striped = 0;
-    /** Oil and lava, drawn moving on their own; and how many frames until they are looked for again. */
+    /** Oil and lava, drawn moving on their own (oil's sheen, lava's shimmer); whether any is present and whether to look again. */
     let oil = -1;
     let lava = -1;
+    let living = false;
+    let checkLiving = true;
     let looked = 0;
+    /** Whether `end` has been called, so a fetch still in flight does not start a disposed core. */
+    let ended = false;
     /** Every row is sent to the graphics card at the next draw. */
     let fresh = true;
     /** The wind's field has changed since it was last sent to the page. */
@@ -166,7 +172,9 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
         palette.set(new Uint8Array(made.memory.buffer, made.palette(), 2048));
         palette.set(colorRow(), 2048);
         grid?.palette(palette);
-        fresh = blown = true;
+        fresh = blown = checkLiving = true;
+        living = false;
+        looked = 0;
         owed = carried = shaking = 0;
         hold = undefined;
         return true;
@@ -186,12 +194,19 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
         const fill = Math.floor(share);
         carried = share - fill;
         if (fill === 0) return;
+        checkLiving = true;
         if (hold.kind === "striped") of.paint_striped(hold.of, hold.x, hold.y, hold.x, hold.y, hold.cells, fill, hold.first, hold.count);
         else of.paint(hold.of, hold.x, hold.y, hold.x, hold.y, hold.cells, Math.min(100, fill), 0);
     };
 
     /** Sends the rows that changed to the graphics card and draws the grid. */
     const draw = (of: Engine) => {
+        // while there is oil or lava, drawn every frame, its sheen or shimmer moving; rechecked only after the world changes
+        if (checkLiving && (fresh || --looked <= 0)) {
+            looked = 30;
+            living = (oil >= 0 && of.has(oil) !== 0) || (lava >= 0 && of.has(lava) !== 0);
+            checkLiving = false;
+        }
         if (!grid || !at) return;
         const cellsNow = look(of);
         const [stride, border, high] = [of.stride(), of.border(), of.height()];
@@ -213,11 +228,7 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 band = last;
             }
         }
-        // while there is oil or lava, drawn every frame, its sheen or shimmer moving; looked for twice a second
-        if (--looked <= 0) {
-            looked = 30;
-            grid.living = (oil >= 0 && of.count(oil) > 0) || (lava >= 0 && of.count(lava) > 0);
-        }
+        grid.living = living;
         grid.draw(cellsNow, stride, border, 0, -1);
         of.forget_changed();
         fresh = false;
@@ -233,9 +244,13 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 grid = undefined;
             }
             fetch(engineAddress())
-                .then((answer) => answer.arrayBuffer())
+                .then((answer) => {
+                    if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+                    return answer.arrayBuffer();
+                })
                 .then(start)
                 .then((loaded) => {
+                    if (ended) return;
                     engine = loaded;
                     const offered = materials(loaded);
                     striped = offered.find((material) => material.striped)?.number ?? 0;
@@ -246,10 +261,14 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     waiting = undefined;
                     for (const each of held) handle(each);
                 })
-                .catch((error: unknown) => send({ t: "failed", why: String(error) }));
+                .catch((error: unknown) => {
+                    if (!ended) send({ t: "failed", why: String(error) });
+                });
             return;
         }
         if (message.t === "end") {
+            ended = true;
+            waiting = undefined;
             grid?.dispose();
             grid = undefined;
             engine = undefined;
@@ -284,10 +303,16 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 grid?.place(at);
                 return;
             case "paint":
+                checkLiving = true;
+                looked = 0;
                 return of.paint(message.of, message.from[0], message.from[1], message.to[0], message.to[1], message.cells, message.fill, 0);
             case "striped":
+                checkLiving = true;
+                looked = 0;
                 return of.paint_striped(message.of, message.from[0], message.from[1], message.to[0], message.to[1], message.cells, message.fill, message.first, message.count);
             case "flag":
+                checkLiving = true;
+                looked = 0;
                 return of.flag(message.of, message.x, message.y, message.wide, message.high, message.first, message.count);
             case "blow":
                 blown = true;
@@ -324,16 +349,26 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 to.push(now);
                 writeTokens(opened, look(of), of.stride(), of.border());
                 of.rewritten(1);
+                checkLiving = true;
+                looked = 0;
                 return;
             }
             case "clear":
+                checkLiving = true;
+                looked = 0;
                 return of.clear();
             case "flood": {
-                // a closed space, filled; one not closed is left as it is, with nothing kept to undo
-                keep(of);
-                const filled = of.flood(message.of, message.x, message.y, message.most);
+                // a closed space, filled; one not closed is left as it is, leaving undo and redo untouched
+                const before = kept(of);
+                const filled = message.count ? of.flood_striped(message.of, message.x, message.y, message.most, message.first ?? 0, message.count) : of.flood(message.of, message.x, message.y, message.most);
                 look(of);
-                if (!filled) past.pop();
+                if (filled) {
+                    past.push(before);
+                    if (past.length > KEPT) past.shift();
+                    future.length = 0;
+                    checkLiving = true;
+                    looked = 0;
+                }
                 return send({ t: "flooded", id: message.id, filled });
             }
             case "tokens": {
@@ -367,13 +402,14 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     // further behind than it may catch up in a frame, or than the frame's budget lets it: the time is let go
                     if (owed > 1 / STEPS_PER_SECOND - 1e-6) owed = 0;
                 }
+                if (taken > 0) checkLiving = true;
                 draw(of);
                 let winds: Int8Array | undefined;
                 if (blown) {
                     winds = new Int8Array(of.memory.buffer, of.winds(), of.gusts() * Math.ceil(of.height() / of.gust()) * 2).slice();
                     blown = false;
                 }
-                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, took: performance.now() - began };
+                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, living, took: performance.now() - began };
                 return send({ t: "frame", stats, winds }, winds ? [winds.buffer] : undefined);
             }
         }
