@@ -66,6 +66,10 @@ const POURS_MOST: usize = 16;
 /// an edge, where `PRESS` is how far it reaches for a place level with it: what pours from a face is
 /// taken from near it, so the face slumps, while a pool still levels from far off.
 const NEAR: usize = 16;
+/// How deep under its surface a liquid may still send a lighter liquid beside it up to the top in its place (`levels`).
+const SHALLOW: usize = 3;
+/// How long a column of a lighter liquid a heavier one sinks past at once (`drop`).
+const COLUMN: i32 = 32;
 /// How far along its surface a liquid looks for somewhere lower to run to (`flows`).
 const LOOK: usize = 64;
 /// How far back over the top of a body the cell that fills a gap beside it is looked for (`flows`).
@@ -1158,7 +1162,24 @@ impl World {
     fn drop(&mut self, at: usize, x: i32, y: i32, below: u32, speed: u32, p: Props) {
         let s = self.stride;
         if material(below) != EMPTY {
-            self.swap(at, at + s, 0, (x, y), (x, y + 1));
+            // Through a lighter liquid, past the whole of its column at once: the column comes up a
+            // cell, whole, so a blob of oil under water rises as a blob and not in stripes, a row of
+            // water through each row of it.
+            let (mut to, mut past) = (at + s, 1);
+            if props(below).kind == Kind::Liquid && p.kind == Kind::Liquid {
+                // each column by chance, the same for all of it, and one at the blob's edge less often,
+                // so it rounds and wobbles as it rises rather than coming up as a block
+                let edge = self.cell_at(at + s - 1) & 0xff != below & 0xff || self.cell_at(at + s + 1) & 0xff != below & 0xff;
+                if chance(self.seed ^ 0xb10b, self.steps, x as usize) & 3 < if edge { 2 } else { 1 } {
+                    self.stay(x, y);
+                    return;
+                }
+                while past < COLUMN && self.cell_at(to + s) & 0xff == below & 0xff && clock_of(self.cell_at(to + s)) != self.clock {
+                    to += s;
+                    past += 1;
+                }
+            }
+            self.swap(at, to, 0, (x, y), (x, y + past));
             return;
         }
         let mut reach = (speed + 1).min(p.fall as u32);
@@ -1530,9 +1551,11 @@ impl World {
                 if !self.sinks_into(p.density, there) {
                     return Some(None);
                 }
-                // a lighter liquid is not sent to the top in one go: it rises through by trading places
-                // a cell at a time (`drop`), so oil let go under water comes up as blobs
-                if props(there).kind == Kind::Liquid {
+                // A lighter liquid is sent to the top in its place only from just under the surface, so
+                // a blob of oil come up under water spreads out over it; deeper, it rises through by
+                // trading places with what sinks through it (`drop`), so oil let go under water comes
+                // up as blobs and not all at once.
+                if props(there).kind == Kind::Liquid && depth() > SHALLOW {
                     return Some(None);
                 }
                 first = first.or(Some(k));

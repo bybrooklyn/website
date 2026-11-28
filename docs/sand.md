@@ -2022,3 +2022,16 @@ liquid, a slow swirl of the same rainbow through its body, both moving with time
 it meets water drawn as a slow wave reaching up to three cells down into the water. The grid is drawn
 every frame while there is any oil (`living`, looked for twice a second), so the sheen moves while
 the world is still; with none, it is drawn only when something changes, as before.
+
+## Oil rising through water, 28 November
+
+Oil under water went to the top of the pool in one or two steps: water pressing sideways into a
+lighter liquid sent it to the top of the water in its place, from any depth. That is now done only
+within three cells of the surface (`SHALLOW`), where it lets oil come up under the surface spread out
+over it. Deeper, a liquid sinking into a lighter one passes the whole of its column at once (up to
+`COLUMN`, 32), so the column comes up a cell, whole; each column by a chance shared down it (3 in 4
+a step, 1 in 2 at the blob's edge), so a blob rises about three quarters of a cell a step, rounding
+and wobbling, rather than as a block or in stripes (one row of water through each row of oil, as
+the first try gave). Powders still sink one cell at a time: salt passing whole columns of water at
+once spent too little time in it to dissolve. Water poured onto a thin pool of oil on the page sinks
+through and the oil comes back over it in about three seconds.
