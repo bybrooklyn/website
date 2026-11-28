@@ -85,6 +85,13 @@ const CLOUD_THROUGH: i32 = 96;
 /// drizzle falls from it (`billow`).
 const RAIN_THICK: u32 = 40;
 const RAIN_FROM: u32 = 4;
+/// The most a cell of a cloud's underside rains, in 2048ths a step, however heavy the cloud: a storm
+/// lasts, rather than pouring itself away in a few seconds.
+const RAIN_MOST: u32 = 48;
+/// How thick a cloud must be over a cell of its underside to strike lightning, and the chance that
+/// it does, a step, as one in this many and one (a power of two less one, as a mask).
+const STORM: u32 = 16;
+const STRIKE: u32 = 0x7fff;
 /// At or below this heat a cloud lets fall snow rather than rain (`billow`).
 const SNOW_FROM: u8 = 20;
 /// One cell of the world in this many is looked at each step for water to go up off it (`weather`).
@@ -298,6 +305,8 @@ pub struct World {
     /// the open the weather never stops, and the tests of a world coming to rest, or of how much of each
     /// material there is, are of a world without it.
     pub weathering: bool,
+    /// How many times a cloud has struck lightning by itself, for the page's thunder (`heard`).
+    pub struck: u64,
     /// Slow motion: how many parts each step is taken in (1, or 4 when slowed). In each part what is
     /// falling falls its share of the way; all else is done in the last part alone.
     pub parts: u32,
@@ -343,6 +352,7 @@ impl World {
             levelled: 0,
             levelling: true,
             weathering: false,
+            struck: 0,
             parts: 1,
             part: 0,
             parts_next: 1,
@@ -1749,7 +1759,16 @@ impl World {
                     thick += 1;
                 }
                 let wet = chance(self.seed ^ 0x9a1d, self.steps, at);
-                if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).max(1) {
+                // a heavy cloud now and then strikes lightning from its underside
+                if thick >= STORM && (wet >> 12) & STRIKE == 0 {
+                    let bolt = crate::materials::BOLT;
+                    self.cells[at + s] = bolt as u32 | (crate::materials::MATERIALS[bolt as usize].made as u32) << 16 | self.clock << 24;
+                    self.struck += 1;
+                    self.touch(x - 1, y, x + 1, y + 2);
+                    self.warmed(x - 1, y, x + 1, y + 2);
+                    return;
+                }
+                if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).clamp(1, RAIN_MOST) {
                     let cell = self.cell_at(at);
                     let drop = if temperature(cell) <= SNOW_FROM { crate::materials::SNOW } else { crate::materials::WATER };
                     let speed = 1 + (wet >> 12) % 4;
@@ -2097,6 +2116,7 @@ impl World {
         next.levelled = self.levelled;
         next.levelling = self.levelling;
         next.weathering = self.weathering;
+        next.struck = self.struck;
         next.parts = self.parts;
         next.part = self.part;
         next.parts_next = self.parts_next;

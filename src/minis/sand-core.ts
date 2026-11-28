@@ -89,8 +89,8 @@ export interface Stats {
     taken: number;
     /** How many chunks have work to come: none when the world is at rest. */
     awake: number;
-    /** What would have been heard since the world was made: hisses, and flames made. */
-    heard: [number, number];
+    /** What would have been heard since the world was made: hisses, flames made, and clouds' lightning. */
+    heard: [number, number, number];
     /** How many blocks of the wind's field have a wind in them. */
     windy: number;
     steps: number;
@@ -407,7 +407,7 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     winds = new Int8Array(of.memory.buffer, of.winds(), of.gusts() * Math.ceil(of.height() / of.gust()) * 2).slice();
                     blown = false;
                 }
-                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, living, took: performance.now() - began };
+                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0, of.heard(2) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, living, took: performance.now() - began };
                 return send({ t: "frame", stats, winds }, winds ? [winds.buffer] : undefined);
             }
         }

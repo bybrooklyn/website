@@ -43,3 +43,19 @@ fn a_cold_cloud_snows() {
     }
     assert!(world.count(SNOW) > 20, "it snows: {} snow, {} water", world.count(SNOW), world.count(WATER));
 }
+
+#[test]
+fn a_heavy_cloud_strikes_lightning_by_itself_now_and_then() {
+    let mut world = World::new(300, 200, 8);
+    world.weathering = true;
+    world.paint(STONE, 0, 198, 299, 199, 1, 100, false);
+    for y in 0..40 {
+        world.paint(CLOUD, 40, y, 260, y, 0, 100, false);
+    }
+    for _ in 0..6000 {
+        world.step();
+    }
+    println!("struck {} times in 6000 steps", world.heard(2));
+    assert!(world.heard(2) > 0, "it strikes");
+    assert!(world.heard(2) < 40, "but only now and then");
+}

@@ -2149,3 +2149,14 @@ settles as dew, a drop now and then. Rain and snow (the second part) now happen 
 on. On the page a lake along the floor makes separate clouds high up within fifteen seconds, which grow
 and thicken over the next minute, and rain. Measured in tests: a lake 200 wide makes over a thousand
 cells of cloud in 12,000 steps, rows 23 to 36, none of its water lost; a cloud at 10 snows.
+
+## Lightning from clouds, 28 November (the water cycle, fourth part)
+
+A heavy cloud strikes by itself now and then: where it is 16 cells thick or more over a cell of its
+underside, that cell lets go a bolt below it by a chance of 1 in 32,768 a step (`STORM`, `STRIKE`), so a
+big storm cloud strikes a few times while it is heavy and stops as it rains itself thin. The engine
+counts its strikes (`heard(2)`), and the page thunders for them as it does for the brush's lightning.
+Rain is capped at 48 in 2048 a step for a cell of the underside however heavy the cloud (`RAIN_MOST`):
+uncapped, a heavy cloud poured itself away in a few seconds and never stayed heavy long enough to strike.
+Measured: a cloud 220 wide and 40 deep strikes twice in its first 500 steps and rains for well over a
+minute. The breeze that turns (first part) is the changing wind; snow from cold clouds is the second.

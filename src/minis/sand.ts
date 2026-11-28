@@ -84,7 +84,7 @@ export default function sand(m: Mote): Scene {
     /** The world as the core has made it: its size as it is kept, and the size of a block of the wind's field and how many there are across. */
     let world: { columns: number; rows: number; gust: number; gusts: number } | undefined;
     /** What the world was doing at the last frame the core sent, and the wind's field as it last sent it. */
-    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, living: false, took: 0 };
+    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, living: false, took: 0 };
     let winds: Int8Array | undefined;
     /** Aborted in `destroy` to take down every listener this scene adds. */
     const stop = new AbortController();
@@ -144,6 +144,7 @@ export default function sand(m: Mote): Scene {
     const beds = sound && { hiss: sound.bed(5200, 0.5), fire: sound.bed(420, 0.6), pour: sound.bed(SOUND.powder, 0.8), wind: sound.bed(700, 0.4) };
     /** What the engine had counted as heard at the last frame, how many of each a step lately, and when it last thundered. */
     let counted: [number, number] = [0, 0];
+    let struck = 0;
     const lately: [number, number] = [0, 0];
     let thundered = -1;
     /**
@@ -160,6 +161,13 @@ export default function sand(m: Mote): Scene {
             if (stats.awake === 0) lately[k] = 0;
         }
         counted = [now[0], now[1]];
+        // a cloud's own lightning thunders as the brush's does
+        if (now[2] > struck && m.time - thundered > SOUND.thunder) {
+            thundered = m.time;
+            sound.knock(1, 260);
+            sound.glide(95, 38, 1.1, 0.22);
+        }
+        struck = now[2];
         beds.hiss.feed(Math.min(1, Math.sqrt(lately[0] / SOUND.hiss)) * 0.38);
         const fire = Math.min(1, Math.sqrt(lately[1] / SOUND.fire));
         beds.fire.feed(fire * 0.7);

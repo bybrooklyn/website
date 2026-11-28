@@ -22,8 +22,12 @@ fn roll_for(roll: u32, line: usize) -> u32 {
 impl World {
     /// What a listener would have heard since the world was made, for the page's sound to follow as
     /// it grows: for `kind` 0 how many times steam was made by two things meeting (lava, a flame or
-    /// lightning in water: a hiss), and for any other how many flames were made (a crackle).
+    /// lightning in water: a hiss), for 2 how many times a cloud struck lightning by itself (thunder),
+    /// and for any other how many flames were made (a crackle).
     pub fn heard(&self, kind: u32) -> u64 {
+        if kind == 2 {
+            return self.struck;
+        }
         let hiss = |k: usize| REACTIONS[k].b != ALONE && REACTIONS[k].b != EMPTY && (REACTIONS[k].a_becomes == STEAM || REACTIONS[k].b_becomes == STEAM);
         let flame = |k: usize| REACTIONS[k].a_becomes == FIRE || REACTIONS[k].b_becomes == FIRE;
         (0..REACTIONS.len()).filter(|&k| if kind == 0 { hiss(k) } else { flame(k) }).map(|k| self.fired[k]).sum()
