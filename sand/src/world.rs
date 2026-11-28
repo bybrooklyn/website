@@ -81,6 +81,12 @@ const DECK: i32 = 20;
 const BREEZE: u64 = 2400;
 /// How deep a cloud a cell rising into it from beneath goes up through to its top (`rise`).
 const CLOUD_THROUGH: i32 = 96;
+/// How thick a cloud is counted over a cell of its underside, and how thick it must be before more than a
+/// drizzle falls from it (`billow`).
+const RAIN_THICK: u32 = 40;
+const RAIN_FROM: u32 = 4;
+/// At or below this heat a cloud lets fall snow rather than rain (`billow`).
+const SNOW_FROM: u8 = 20;
 /// How many cells of open sky a rising cloud's cell climbs a step at most (`rise`).
 const CLOUD_RISES: i32 = 3;
 /// Marks a cell found its level by being let go into the air, before its speed is known.
@@ -692,7 +698,7 @@ impl World {
 
     /// Works one cell: its reactions, then, if none happened, the rule for its kind. A cell that
     /// has moved or changed this step is left alone.
-    #[inline(always)]
+    #[inline(never)]
     fn visit(&mut self, at: usize, x: i32, y: i32) {
         let cell = self.cell_at(at);
         let p = props(cell);
@@ -1542,6 +1548,26 @@ impl World {
         let open = |to: usize| self.rises_into(p.density, self.cell_at(to));
         let touches = |to: usize, from: usize| [to - 1, to + 1, to - s, to + s].iter().any(|&n| n != from && material(self.cell_at(n)) == own);
         let base = self.height * DECK / 100;
+        // Rain, from the underside alone: by how thick the cloud is over it, from a drizzle under a wisp
+        // (1 in 2048 a step) to a shower under a heavy one, each drop a cell of the cloud let go at a
+        // speed of its own, so a big cloud lets fall a dense, ragged shower of fine drops, thinner at the
+        // top. Snow where the cloud is cold.
+        if material(self.cell_at(at + s)) == EMPTY {
+            let mut thick = 0;
+            while thick < RAIN_THICK && material(self.cell_at(at - (thick as usize + 1) * s)) == own {
+                thick += 1;
+            }
+            let wet = chance(self.seed ^ 0x9a1d, self.steps, at);
+            if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).max(1) {
+                let cell = self.cell_at(at);
+                let drop = if temperature(cell) <= SNOW_FROM { crate::materials::SNOW } else { crate::materials::WATER };
+                let speed = 1 + (wet >> 12) % 4;
+                self.cells[at] = drop as u32 | crate::materials::made_shade(drop, wet >> 16) << 8 | (temperature(cell) as u32) << 16 | self.clock << 24 | speed << 28;
+                self.touch(x, y, x, y + 1);
+                self.warmed(x, y, x, y);
+                return;
+            }
+        }
         if y < base && (roll >> 20) & 3 == 0 {
             // down onto the base, or down a side where the heap is steep
             let side: isize = if (roll >> 22) & 1 == 0 { -1 } else { 1 };

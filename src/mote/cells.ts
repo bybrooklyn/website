@@ -87,7 +87,7 @@ export const SPRAY = 16;
 export const FADE = 32;
 
 /** The speed at which spray is as pale as it gets, and how far toward white that is. */
-const FOAM = { speed: 9, pale: 0.55 };
+const FOAM = { speed: 9, pale: 0.38 };
 
 /** A cloud: how many cells down it greys through, how much brighter its top is, and what its deepest part is multiplied by (grey-blue). */
 const CLOUD = { cells: 16, top: 1.1, under: [0.6, 0.6, 0.68] };

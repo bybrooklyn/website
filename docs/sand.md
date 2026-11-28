@@ -2117,3 +2117,15 @@ greyer and a little bluer the more of it lies above, in its cells and in its haz
 pale grey (214, 207, 218); the test that every two materials differ in color no longer compares a
 cloud with grains and solids, since it is only ever drawn as haze, crowded as the pale colors are.
 Rain is still the old line for now; the next part makes it fall from thick cloud as a fine shower.
+
+## Rain, 28 November (the water cycle, second part)
+
+A cloud rained at one flat rate from every edge, a drop now and then. Now only its underside rains, by
+how thick the cloud is over each cell of it (counted up to 40): a drizzle of 1 in 2048 a step under a
+wisp, rising by 6 in 2048 for each cell of thickness past 4, so a heavy cloud lets fall a dense
+shower; each drop is a cell of the cloud let go at a speed of its own (1 to 4), so the shower is
+ragged and thin at the top, as in the picture the owner sent on 28 November of what rain should look
+like. A cloud at 20 or colder lets fall snow instead. Drops are drawn bluer (the spray's paling 0.38,
+was 0.55), so a falling drop reads as rain, not as white spray. To make room in the engine, `visit` is
+no longer inlined into both ways the rows are worked: 20 KiB smaller (105.6 KiB), for about 5 per cent
+more time a step in the flood film (0.99 to 1.04 ms).
