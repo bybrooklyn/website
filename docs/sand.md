@@ -2059,3 +2059,12 @@ flame may rise up through one cooler than itself by 12 (`FLAME_THROUGH`), and a 
 (`FLAME_SLOW`, before 205) rises up to three cells a step, so the tips of a body of fire climb about
 twice as fast. On the page a stroke through the air breaks at once into upright tongues that climb and
 go to smoke. `flicker` is no longer inlined, which kept the engine under its 128 KiB.
+
+## A flag poured, 28 November
+
+A brush of pride sand held still laid its whole disc at once on the first press, which fell as a
+small perfect block, and every grain after it left at the same speed, so the stream was a thin line
+of dots that jittered as it fell. Held still, it now lays two in three of its cells and each grain
+leaves at a speed of its own, as sand does: no block, and a stream like sand's, its stripes still
+side by side. A ribbon drawn along a line still leaves all at one speed, so it falls whole with its
+stripes in order; that is why it falls as hatched rows, each piece of the stroke falling together.

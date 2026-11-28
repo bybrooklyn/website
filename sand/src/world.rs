@@ -1945,6 +1945,11 @@ impl World {
                 if roll % 100 >= fill {
                     continue;
                 }
+                // a brush of stripes held still lays two in three of its cells, so its first press is
+                // not a block
+                if striped.is_some() && long == 0.0 && (roll >> 12) % 3 == 0 {
+                    continue;
+                }
                 // a liquid's outermost cell or two are laid only by chance, so a stream's edges waver
                 // as it falls rather than standing straight as a bar
                 if striped.is_none() && radius > 1 && MATERIALS[of as usize].kind == Kind::Liquid && ox * ox + oy * oy > (reach - 1.5) * (reach - 1.5) && (roll >> 12) & 1 == 0 {
@@ -1970,7 +1975,11 @@ impl World {
                 // pour comes down as a ragged stream and not as a block that keeps the brush's shape.
                 // A stripe's grains all leave at one speed, so the ribbon falls whole.
                 let speed = match MATERIALS[of as usize].kind {
-                    Kind::Powder | Kind::Liquid if striped.is_some() => 3,
+                    // A ribbon drawn along a line falls whole; a brush of stripes held still pours as sand
+                    // does, each grain at a speed of its own (below). At one speed for all, its first
+                    // press fell as a small perfect block and the stream after it as a thin, jittering
+                    // line of dots (the owner, 28 Nov 2026).
+                    Kind::Powder | Kind::Liquid if striped.is_some() && long > 0.0 => 3,
                     // A liquid leaves at its top speed, all of it, so its stream falls whole: at one speed
                     // gathering pace, the lower part drew away from the upper and the stream broke into
                     // blobs; at speeds of its own by chance it fell as streaks (the owner, 27 Nov 2026). A
@@ -2684,8 +2693,10 @@ mod tests {
         assert_eq!((stripe(&world, 15, 30), stripe(&world, 25, 30)), (0, 1));
         // a brush held still pours its stripes side by side, as a stroke straight down does
         let mut world = World::new(40, 40, 1);
+        // (two in three of its cells: the stripe of the first laid in each column)
         world.paint_striped(PRIDE, 20, 20, 20, 20, 4, 100, 3, 3);
-        assert_eq!((stripe(&world, 16, 20), stripe(&world, 20, 20), stripe(&world, 24, 20)), (3, 4, 5));
+        let laid = |x: i32| (17..=23).find(|&y| world.at(x, y) == PRIDE).map(|y| stripe(&world, x, y));
+        assert_eq!((laid(16), laid(20), laid(24)), (Some(3), Some(4), Some(5)));
     }
 
     #[test]
