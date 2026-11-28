@@ -621,6 +621,9 @@ pub const DRAW_FADE: u8 = 32;
 /// It is drawn with a sheen: a rainbow film along its top and where it lies on another liquid, and a
 /// slow swirl of one through it, all moving (oil).
 pub const DRAW_SHEEN: u8 = 64;
+/// It is drawn molten, by its heat: white-hot to dark red, with darker streaks carried in it, and
+/// as it cools a dark crust over it, thickest on top, with glowing cracks (lava).
+pub const DRAW_MOLTEN: u8 = 128;
 
 /// The colors the page draws with: 256 materials of red, green, blue and opacity, then 256 of how
 /// far the shade moves red, green and blue and how the material is drawn (`DRAW_STRIPED`,
@@ -642,6 +645,7 @@ const fn palette() -> [u8; 2048] {
         }
         out[1024 + at * 4 + 3] = match (m.glow, m.kind) {
             (3, _) => DRAW_STRIPED,
+            _ if at == LAVA as usize => DRAW_LIGHT | DRAW_MOLTEN,
             // a flame gives light and is soft as well, so that flames near each other are one body of fire
             (1 | 2, Kind::Fire) => DRAW_LIGHT | DRAW_SOFT,
             (1 | 2, _) => DRAW_LIGHT,

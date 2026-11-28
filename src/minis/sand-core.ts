@@ -122,8 +122,9 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
     let at: Place | undefined;
     /** The material whose shade is a stripe's color, for keeping a world: pride sand. */
     let striped = 0;
-    /** Oil, drawn with a sheen that moves on its own; and how many frames until it is looked for again. */
+    /** Oil and lava, drawn moving on their own; and how many frames until they are looked for again. */
     let oil = -1;
+    let lava = -1;
     let looked = 0;
     /** Every row is sent to the graphics card at the next draw. */
     let fresh = true;
@@ -212,10 +213,10 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 band = last;
             }
         }
-        // while there is oil, drawn every frame, its sheen moving; looked for twice a second
+        // while there is oil or lava, drawn every frame, its sheen or shimmer moving; looked for twice a second
         if (--looked <= 0) {
             looked = 30;
-            grid.living = oil >= 0 && of.count(oil) > 0;
+            grid.living = (oil >= 0 && of.count(oil) > 0) || (lava >= 0 && of.count(lava) > 0);
         }
         grid.draw(cellsNow, stride, border, 0, -1);
         of.forget_changed();
@@ -239,6 +240,7 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     const offered = materials(loaded);
                     striped = offered.find((material) => material.striped)?.number ?? 0;
                     oil = offered.find((material) => material.name === "oil")?.number ?? -1;
+                    lava = offered.find((material) => material.name === "lava")?.number ?? -1;
                     send({ t: "ready", materials: offered, drawn: Boolean(grid) });
                     const held = waiting ?? [];
                     waiting = undefined;

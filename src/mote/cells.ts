@@ -89,6 +89,9 @@ export const FADE = 32;
 /** The speed at which spray is as pale as it gets, and how far toward white that is. */
 const FOAM = { speed: 9, pale: 0.55 };
 
+/** Lava drawn molten: the heat it sets at and comes out at, how much cooler a streak is, the heat below which a crust forms all through, how many cells across a plate of crust is, and how many cells deep a settled pool's crust is. */
+const MOLTEN = { set: 100, fresh: 250, streak: 0.18, crustFrom: 0.55, plate: 9, skin: 6 };
+
 /** Oil's sheen: how strongly the swirl shows through its body, the film along its top, and the film where it lies on another liquid, against the top's. */
 const SHEEN = { body: 0.45, edge: 0.7, under: 0.8 };
 
@@ -358,6 +361,9 @@ ivec2 kept(ivec2 seen) {
 }
 // How many of the cells drawn into this pixel give light themselves (and are not soft), counted by \`shade\`.
 float giving = 0.0;
+// How many of them are molten (\`lava\`), which are drawn by their own colors alone: the light they give,
+// gathered from a whole pool, washed one to a flat yellow glare.
+float melted = 0.0;
 // The colors of a film of oil: a rainbow that runs with \`phase\`.
 vec3 film(float phase) {
     return 0.5 + 0.5 * cos(6.2832 * (phase + vec3(0.0, 0.33, 0.67)));
@@ -386,6 +392,57 @@ vec3 sheen(vec3 rgb, uvec4 raw, ivec2 at, bool edges) {
     }
     return rgb;
 }
+// Two numbers from 0 to 1 for a point of a grid.
+vec2 hash2(vec2 p) {
+    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+    return fract(sin(p) * 43758.5453);
+}
+// How far a point is from the nearest edge between the cells of a jittered grid: 0 on an edge.
+float cracks(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    float d1 = 8.0, d2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 g = vec2(float(x), float(y));
+            vec2 r = g + hash2(i + g) - f;
+            float d = dot(r, r);
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+        }
+    }
+    return sqrt(d2) - sqrt(d1);
+}
+// The color of molten rock this hot, from 0 (about to set) to 1 (fresh).
+vec3 molten(float t) {
+    vec3 a = vec3(0.30, 0.03, 0.02), b = vec3(0.78, 0.12, 0.03), c = vec3(1.0, 0.45, 0.05), d = vec3(1.0, 0.88, 0.5);
+    return t < 0.4 ? mix(a, b, t / 0.4) : t < 0.85 ? mix(b, c, (t - 0.4) / 0.45) : mix(c, d, (t - 0.85) / 0.15);
+}
+// A cell drawn molten (lava): hot color by its heat, streaks carried in its grain, and a crust with
+// glowing cracks that grows as it cools, from the top down.
+vec3 lava(uvec4 raw, ivec2 at) {
+    ivec2 last = textureSize(cells, 0) - 1;
+    float t = clamp((float(raw.b) - ${MOLTEN.set.toFixed(1)}) / ${(MOLTEN.fresh - MOLTEN.set).toFixed(1)}, 0.0, 1.0);
+    vec2 p = vec2(at);
+    // a slow shimmer through the hot part, and streaks a little cooler than what is round them
+    float shimmer = sin(time * 2.1 + p.x * 0.23 + p.y * 0.31) * sin(time * 1.3 - p.x * 0.11 + p.y * 0.17);
+    float streak = float(raw.g & 7u) / 7.0;
+    vec3 hot = molten(clamp(t * (1.0 - ${MOLTEN.streak.toFixed(2)} * streak) + 0.05 + 0.06 * shimmer, 0.0, 1.0));
+    // how near the top: a settled pool wears a crust there, as thick as \`MOLTEN.skin\`, and one cooling
+    // all through as it sets; fresh lava at its full heat, falling or just landed, none
+    float top = 0.0;
+    for (int k = 1; k <= ${MOLTEN.skin}; k++) {
+        if (texelFetch(cells, clamp(at - ivec2(0, k), ivec2(0), last), 0).r != raw.r) { top = 1.0 - float(k - 1) / ${MOLTEN.skin.toFixed(1)}; break; }
+    }
+    float crust = clamp(smoothstep(${MOLTEN.crustFrom.toFixed(2)}, 0.15, t) + top * smoothstep(0.995, 0.9, t), 0.0, 1.0);
+    // what is falling or flowing has no crust: it is torn as it goes
+    if ((raw.a >> 4u) != 0u) crust = 0.0;
+    if (crust <= 0.0) return hot;
+    float edge = cracks(p / ${MOLTEN.plate.toFixed(1)});
+    // cracks narrow as it cools, until they close
+    float crack = 1.0 - smoothstep(0.0, 0.05 + 0.2 * t, edge);
+    vec3 rock = vec3(0.12, 0.08, 0.07) * (0.8 + 0.4 * float((raw.g >> 3u) & 7u) / 7.0);
+    vec3 seam = molten(min(t + 0.35, 1.0)) * (0.7 + 0.3 * shimmer);
+    return mix(hot, mix(rock, seam, crack), crust);
+}
 // A cell as it is drawn itself, its color times its opacity: \`depth\` is how many cells above a deep one are looked at.
 vec4 shade(ivec2 at, int depth) {
     uint mode;
@@ -410,7 +467,11 @@ vec4 shade(ivec2 at, int depth) {
     // a cell that gives light and is not soft (lava, embers) has a grain, darker by its second byte's
     // lowest three bits, which it carries as it flows
     if ((mode & 6u) == 2u) {
-        cell.rgb *= 1.0 - ${GRAIN.toFixed(2)} * float(raw.g & 7u) / 7.0;
+        if ((mode & 128u) != 0u) {
+            cell.rgb = lava(raw, at);
+            melted += 1.0;
+        }
+        else cell.rgb *= 1.0 - ${GRAIN.toFixed(2)} * float(raw.g & 7u) / 7.0;
         giving += 1.0;
     }
     if ((mode & 8u) != 0u) {
@@ -469,6 +530,7 @@ void main() {
         }
         sharp = sum / max(count, 1.0);
         giving /= max(count, 1.0);
+        melted /= max(count, 1.0);
     }
     // the same point among the cells as they are kept, which the pictures of light and haze follow,
     // counted up from the bottom as they are
@@ -496,7 +558,7 @@ void main() {
     vec3 lit = texture(light, uv).rgb * glow * (1.0 + ${GLOW_AIR.toFixed(2)} * (1.0 - sharp.a)) * (1.0 - ${SELF_LIT.toFixed(2)} * giving);
     // and, far wider and fainter, on everything round a fire
     lit += texture(far, uv).rgb * glow * ${HALO.strength.toFixed(2)};
-    out4.rgb = min(out4.rgb + lit, 1.0);
+    out4.rgb = min(out4.rgb + lit * (1.0 - melted), 1.0);
     // light over empty cells is kept a color the page can blend: as opaque as it is bright
     out4.a = max(out4.a, max(out4.r, max(out4.g, out4.b)));
     color = out4;

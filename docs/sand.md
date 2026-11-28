@@ -2035,3 +2035,15 @@ and wobbling, rather than as a block or in stripes (one row of water through eac
 the first try gave). Powders still sink one cell at a time: salt passing whole columns of water at
 once spent too little time in it to dissolve. Water poured onto a thin pool of oil on the page sinks
 through and the oil comes back over it in about three seconds.
+
+## Lava's look, 28 November
+
+Lava was one flat glare: the light a pool gives, gathered and added back over it, washed it to
+yellow. It is now drawn molten (`DRAW_MOLTEN`, 128, in the palette byte with `DRAW_LIGHT`): its color
+from its heat along a ramp from dark red through orange to yellow-white, darker streaks carried in
+its grain, a slow shimmer through it, and the light it gives falls on all round it but is not added
+over lava itself. A settled pool wears a dark crust up to six cells deep on top, broken by glowing
+cracks along the edges of plates about nine cells across; lava that is falling or flowing has none,
+and fresh lava at its full heat none. The crust goes by depth, not heat: a pool stays at 230 to 240
+for half a minute (measured), so a crust by heat would not show until it set. The grid is drawn every
+frame while there is lava, as for oil.
