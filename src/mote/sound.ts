@@ -37,6 +37,8 @@ export interface Sounds {
     readonly sounding: { now: number; dropped: number; made: number };
     /** Turns the sound on and off. */
     readonly button: HTMLButtonElement;
+    /** Stops listening for browser unlock gestures and closes the audio context. */
+    dispose(): void;
 }
 
 /** Noise that sounds for as long as it is fed: nothing sounds by itself. */
@@ -281,7 +283,8 @@ export function sounds(m: Pick<Mote, "recall" | "keep">): Sounds {
         if (out.state === "suspended") void out.resume().catch(() => {});
         return out.state === "running" ? out : undefined;
     };
-    for (const name of ["pointerup", "keydown", "touchend"]) document.addEventListener(name, () => void (out?.state === "suspended" && ready()), { capture: true, passive: true });
+    const stop = new AbortController();
+    for (const name of ["pointerup", "keydown", "touchend"]) document.addEventListener(name, () => void (out?.state === "suspended" && ready()), { capture: true, passive: true, signal: stop.signal });
     /** A volume that starts at `loud` and dies away over `seconds`. */
     const fading = (audio: AudioContext, loud: number, seconds: number): GainNode => {
         const volume = audio.createGain();
@@ -359,6 +362,11 @@ export function sounds(m: Pick<Mote, "recall" | "keep">): Sounds {
                     made.feed(loud, audio.currentTime, at);
                 },
             };
+        },
+        dispose() {
+            stop.abort();
+            void out?.close().catch(() => {});
+            out = undefined;
         },
     };
 }

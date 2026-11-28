@@ -68,6 +68,7 @@ test("rubbish is refused quietly", async () => {
         Uint8Array.from([2, ...good.slice(1)]), // another version
         Uint8Array.from([1, 0, 0, 3, 0, 0, 0, 1]), // no width
         Uint8Array.from([1, 0, 16, 0, 16, 0, 0, 2]), // 4096 by 4096, more than the page makes
+        Uint8Array.from([1, 5000 & 255, 5000 >> 8, 1, 0, 0, 0, 136, 39]), // 5000 by 1, past the engine's side limit
         Uint8Array.from([...good.slice(0, 6), 0, 11]), // runs short of the world
         Uint8Array.from([...good.slice(0, 6), 0, 13]), // runs past it
         Uint8Array.from([...good.slice(0, 6), 0, 0, 0, 12]), // a run of nothing

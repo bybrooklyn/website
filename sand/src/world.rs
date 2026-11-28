@@ -153,8 +153,7 @@ pub(crate) struct Chunk {
     /// falling through air all at one temperature changes no temperature.
     pub warm_now: Rect,
     pub warm_next: Rect,
-    /// Where something has changed since the pass that joins vessels last ran (`level.rs`): it runs
-    /// one step in eight, over all of this.
+    /// Where something has changed since the pass that joins vessels last ran (`level.rs`).
     pub due: Rect,
     stirred: bool,
 }
@@ -393,7 +392,29 @@ impl World {
 
     /// How many cells of a material there are.
     pub fn count(&self, of: u8) -> usize {
-        (0..self.height).map(|y| (0..self.width).filter(|&x| self.at(x, y) == of).count()).sum()
+        self.count_up_to(of, usize::MAX)
+    }
+
+    /// Whether any cell of a material lies in the world, stopping at the first.
+    pub fn has(&self, of: u8) -> bool {
+        self.count_up_to(of, 1) > 0
+    }
+
+    #[inline(never)]
+    fn count_up_to(&self, of: u8, limit: usize) -> usize {
+        let mut found = 0;
+        for y in 0..self.height {
+            let start = self.index(0, y);
+            for x in 0..self.width as usize {
+                if material(self.cell_at(start + x)) == of {
+                    found += 1;
+                    if found >= limit {
+                        return found;
+                    }
+                }
+            }
+        }
+        found
     }
 
     /// All the heat in the world: every cell's temperature, and what its material stores beyond it
@@ -425,11 +446,15 @@ impl World {
         hash
     }
 
-    /// How many chunks have work still to come: those that will be worked through next step, and
-    /// those where the pass that joins vessels is still owed (it runs one step in eight). A world is
-    /// at rest when there are none.
+    /// How many chunks have work still to come: those that will be worked through next step, those
+    /// where the pass that joins vessels is still owed, and, between parts of a slowed step, those
+    /// still waiting for its last part. A world is at rest when there are none.
     pub fn awake(&self) -> usize {
-        self.chunks.iter().filter(|chunk| !chunk.next.is_empty() || !chunk.warm_next.is_empty() || !chunk.due.is_empty()).count()
+        let mid = self.part != 0;
+        self.chunks
+            .iter()
+            .filter(|chunk| !chunk.next.is_empty() || !chunk.warm_next.is_empty() || !chunk.due.is_empty() || (mid && (!chunk.now.is_empty() || !chunk.warm_now.is_empty())))
+            .count()
     }
 
     /// The first and last rows changed since `forget_changed`, or an empty range.
@@ -1087,6 +1112,7 @@ impl World {
         let through = |c: u32| matches!(props(c).kind, Kind::Empty | Kind::Gas | Kind::Fire) && clock_of(c) != self.clock || material(c) == EMPTY;
         let bolt = with_temperature(with_state(cell, self.clock, 0), MATERIALS[material(cell) as usize].made);
         let (mut here, mut cx, mut gone) = (at, x, 0);
+        let (mut min_x, mut max_x) = (x, x);
         while gone < p.fall as i32 {
             // two bits of the roll for each cell of the way: one in four goes aside
             let side: isize = match (roll >> ((gone as u32 % 16) * 2)) & 3 {
@@ -1098,8 +1124,8 @@ impl World {
             if material(straight) == VOID {
                 // out of an open world: it is gone
                 self.cells[here] = AIR | self.clock << 24;
-                self.touch(x.min(cx) - 2, y, x.max(cx) + 2, y + gone);
-                self.warmed(x.min(cx) - 2, y, x.max(cx) + 2, y + gone);
+                self.touch(min_x - 2, y, max_x + 2, y + gone);
+                self.warmed(min_x - 2, y, max_x + 2, y + gone);
                 return;
             }
             let aside = (here + s).wrapping_add_signed(side);
@@ -1123,6 +1149,8 @@ impl World {
             self.cells[to] = bolt;
             if to != here + s {
                 cx += side as i32;
+                min_x = min_x.min(cx);
+                max_x = max_x.max(cx);
             }
             here = to;
             gone += 1;
@@ -1135,25 +1163,33 @@ impl World {
         let line = (first as usize..last as usize).find(|&k| REACTIONS[k].b == under && REACTIONS[k].b_becomes != SAME);
         if let Some(k) = line.filter(|_| props(self.cell_at(here + s)).kind == Kind::Powder) {
             let made = REACTIONS[k].b_becomes as u32 | (roll >> 8 & 0xff) << 8 | (REACTIONS[k].hot.max(ROOM) as u32) << 16 | self.clock << 24;
-            let (mut into, mut deep) = (here + s, 0);
+            let (mut into, mut px, mut deep) = (here + s, cx, 0);
             while deep < 3 + (roll >> 20) % 4 && material(self.cell_at(into)) == under {
                 self.cells[into] = made;
                 self.fired[k] += 1;
                 deep += 1;
-                let aside = (into + s).wrapping_add_signed(if (roll >> (deep * 3)) & 7 == 0 { -1 } else if (roll >> (deep * 3)) & 7 == 7 { 1 } else { 0 });
-                into = if material(self.cell_at(aside)) == under { aside } else { into + s };
+                let step = if (roll >> (deep * 3)) & 7 == 0 { -1 } else if (roll >> (deep * 3)) & 7 == 7 { 1 } else { 0 };
+                let aside = (into + s).wrapping_add_signed(step);
+                if material(self.cell_at(aside)) == under {
+                    into = aside;
+                    px += step as i32;
+                    min_x = min_x.min(px);
+                    max_x = max_x.max(px);
+                } else {
+                    into += s;
+                }
             }
             self.cells[here] = FLASH as u32 | 255 << 8 | 255 << 16 | self.clock << 24;
-            self.touch(x.min(cx) - 3, y, x.max(cx) + 3, y + gone + deep as i32);
-            self.warmed(x.min(cx) - 3, y, x.max(cx) + 3, y + gone + deep as i32);
+            self.touch(min_x - 2, y, max_x + 2, y + gone + deep as i32);
+            self.warmed(min_x - 2, y, max_x + 2, y + gone + deep as i32);
             return;
         }
         if gone == 0 {
             self.stay(x, y);
             return;
         }
-        self.touch(x.min(cx) - 2, y, x.max(cx) + 2, y + gone);
-        self.warmed(x.min(cx) - 2, y, x.max(cx) + 2, y + gone);
+        self.touch(min_x - 2, y, max_x + 2, y + gone);
+        self.warmed(min_x - 2, y, max_x + 2, y + gone);
     }
 
     /// Falls: through empty cells, gathering speed, or one cell through a lighter liquid or gas or
@@ -1318,7 +1354,6 @@ impl World {
                     self.stirred_along(tx, ty, x + along, y);
                     self.levelled += 1;
                 }
-                self.levelled += 1;
                 return true;
             }
             if thick {
@@ -1889,7 +1924,7 @@ impl World {
                 }
                 let roll = chance(self.seed ^ 0x5eed, self.strokes, at);
                 // fire lights what it is laid on: half of what could burn under the brush at each stroke
-                if of == FIRE && material(here) != EMPTY && material(here) != FIRE {
+                if of == FIRE && !replace && material(here) != EMPTY && material(here) != FIRE {
                     if roll & 1 == 0 && self.light(at, x, y) {
                         painted = true;
                     }
@@ -2130,6 +2165,17 @@ impl World {
     /// one to fill (it holds something, or for erasing nothing), or when the space is more than `most`
     /// cells, which is a space that is not closed; nothing is changed then.
     pub fn flood(&mut self, of: u8, x: i32, y: i32, most: usize) -> usize {
+        self.flood_in(of, x, y, most, None)
+    }
+
+    /// As `flood`, with each filled cell's shade a level stripe of `count` stripes whose colors begin
+    /// at `first`, top to bottom across the filled space. For pride sand.
+    pub fn flood_striped(&mut self, of: u8, x: i32, y: i32, most: usize, first: u8, count: u8) -> usize {
+        self.flood_in(of, x, y, most, Some(stripes(first, count)))
+    }
+
+    #[inline(never)]
+    fn flood_in(&mut self, of: u8, x: i32, y: i32, most: usize, striped: Option<(u32, u32)>) -> usize {
         if x < 0 || y < 0 || x >= self.width || y >= self.height {
             return 0;
         }
@@ -2142,30 +2188,57 @@ impl World {
         // each cell reached is marked as it is found, by a number no material has, and kept as it was
         const FOUND: u32 = 255;
         let mut was: Vec<(u32, u32)> = Vec::new();
-        let mut stack = vec![start as u32];
+        let mut stack = Vec::new();
+        stack.push(start as u32);
         let s = self.stride;
+        let offsets = [-1isize, 1, -(s as isize), s as isize];
+        let mut overflow = false;
+        let (mut left, mut top, mut right, mut bottom) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
         while let Some(at) = stack.pop() {
             let at = at as usize;
-            if material(self.cell_at(at)) != target || was.len() > most {
+            if material(self.cell_at(at)) != target {
                 continue;
+            }
+            if was.len() >= most {
+                overflow = true;
+                break;
             }
             was.push((at as u32, self.cell_at(at)));
             self.cells[at] = FOUND;
-            stack.extend([at - 1, at + 1, at - s, at + s].map(|next| next as u32));
+            let (cx, cy) = ((at % s) as i32 - BORDER as i32, (at / s) as i32 - BORDER as i32);
+            (left, top, right, bottom) = (left.min(cx), top.min(cy), right.max(cx), bottom.max(cy));
+            for &off in &offsets {
+                let next = at.wrapping_add_signed(off);
+                if material(self.cell_at(next)) == target {
+                    stack.push(next as u32);
+                }
+            }
         }
-        if was.len() > most {
+        if overflow {
             for &(at, cell) in &was {
                 self.cells[at as usize] = cell;
             }
             return 0;
         }
-        let (mut left, mut top, mut right, mut bottom) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        let high = (bottom - top + 1).max(1) as u32;
+        let made = &MATERIALS[of as usize];
+        let (first, count) = striped.unwrap_or((0, 1));
         for &(at, _) in &was {
             let at = at as usize;
             let roll = chance(self.seed ^ 0xf100d, self.strokes, at);
-            self.cells[at] = if of == EMPTY { AIR } else { of as u32 | ((roll >> 8) & 0xff) << 8 | (MATERIALS[of as usize].made as u32) << 16 };
-            let (cx, cy) = ((at % s) as i32 - BORDER as i32, (at / s) as i32 - BORDER as i32);
-            (left, top, right, bottom) = (left.min(cx), top.min(cy), right.max(cx), bottom.max(cy));
+            self.cells[at] = if of == EMPTY {
+                AIR
+            } else {
+                let shade = if made.glow == 3 {
+                    let cy = (at / s) as i32 - BORDER as i32;
+                    stripe_shade(first, ((cy - top) as u32 * count / high).min(count - 1), roll)
+                } else if made.glow == 1 || made.glow == 2 {
+                    (made.made as u32 & 0xf8) | ((roll >> 8) & 7)
+                } else {
+                    crate::materials::made_shade(of, roll >> 8)
+                };
+                of as u32 | shade << 8 | (made.made as u32) << 16
+            };
         }
         self.touch(left, top, right, bottom);
         self.warmed(left, top, right, bottom);
@@ -2179,6 +2252,7 @@ impl World {
     /// with a shade by chance (a stripe keeps its color). Then the whole world is woken and drawn.
     pub fn rewritten(&mut self, fresh: bool) {
         self.strokes += 1;
+        self.part = 0;
         for y in 0..self.height {
             for x in 0..self.width {
                 let at = self.index(x, y);
@@ -2210,6 +2284,7 @@ impl World {
 
     /// Empties the world.
     pub fn clear(&mut self) {
+        self.part = 0;
         for y in 0..self.height {
             let start = self.index(0, y);
             self.cells[start..start + self.width as usize].fill(AIR);
@@ -2509,6 +2584,42 @@ mod tests {
         assert_eq!(world.flood(EMPTY, 45, 50, 2000), 0, "nothing there to erase");
         // past the world's edges there is nothing to fill
         assert_eq!(world.flood(SAND, -3, 5, 2000), 0);
+        // smoke is filled near full opacity, lava at its heat's brightness, and pride sand in the chosen flag's stripes
+        assert_eq!(world.flood(crate::materials::SMOKE, 45, 50, 2000), 29 * 19);
+        assert!((41..60).all(|y| (31..60).all(|x| ((world.get(x, y) >> 8) & 0xff) >= 224)));
+        assert_eq!(world.flood(EMPTY, 45, 50, 2000), 29 * 19);
+        assert_eq!(world.flood(crate::materials::LAVA, 45, 50, 2000), 29 * 19);
+        assert!((41..60).all(|y| (31..60).all(|x| ((world.get(x, y) >> 8) & 0xf8) == (MATERIALS[crate::materials::LAVA as usize].made as u32 & 0xf8))));
+        assert_eq!(world.flood(EMPTY, 45, 50, 2000), 29 * 19);
+        assert_eq!(world.flood_striped(PRIDE, 45, 50, 2000, 6, 5), 29 * 19);
+        assert!((41..60).all(|y| (31..60).all(|x| (6..11).contains(&stripe(&world, x, y)))));
+        assert_eq!(stripe(&world, 45, 41), 6);
+        assert_eq!(stripe(&world, 45, 59), 10);
+        assert!(world.has(PRIDE) && !world.has(WATER));
+    }
+
+    #[test]
+    fn lightning_wakes_all_of_its_flash_and_leaves_none_stuck() {
+        use crate::materials::BOLT;
+        for seed in 1..40u64 {
+            let mut world = World::new(80, 120, seed);
+            world.paint(SAND, 0, 110, 79, 119, 0, 100, false);
+            world.paint(BOLT, 40, 2, 40, 2, 0, 100, false);
+            for _ in 0..80 {
+                world.step();
+            }
+            assert_eq!(world.count(FLASH), 0, "seed {seed} left flash stuck");
+        }
+    }
+
+    #[test]
+    fn fire_replaces_when_asked_and_lights_when_not() {
+        let mut world = World::new(20, 20, 1);
+        world.paint(STONE, 10, 10, 10, 10, 0, 100, false);
+        world.paint(FIRE, 10, 10, 10, 10, 0, 100, false);
+        assert_eq!(world.at(10, 10), STONE);
+        world.paint(FIRE, 10, 10, 10, 10, 0, 100, true);
+        assert_eq!(world.at(10, 10), FIRE);
     }
 
     #[test]

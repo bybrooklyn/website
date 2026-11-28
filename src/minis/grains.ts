@@ -14,6 +14,7 @@ export interface Engine {
     paint_striped(material: number, x0: number, y0: number, x1: number, y1: number, radius: number, fill: number, first: number, count: number): void;
     flag(material: number, x: number, y: number, wide: number, high: number, first: number, count: number): void;
     flood(material: number, x: number, y: number, most: number): number;
+    flood_striped(material: number, x: number, y: number, most: number, first: number, count: number): number;
     turn(): void;
     shake(by: number): void;
     blow(x0: number, y0: number, x1: number, y1: number, radius: number): void;
@@ -47,6 +48,7 @@ export interface Engine {
     set_order(phases: number): void;
     set_edges(open: number): void;
     count(material: number): number;
+    has(material: number): number;
     fingerprint(part: number): number;
     steps(): number;
     material_count(): number;

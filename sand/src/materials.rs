@@ -111,7 +111,7 @@ pub const ROOM: u8 = 40;
 
 /// Nothing. Always 0, which lets runs of empty cells be found four at a time.
 pub const EMPTY: u8 = 0;
-/// A powder that piles at 45 degrees and sinks through water.
+/// A powder that piles at about 35 degrees and sinks through water.
 pub const SAND: u8 = 1;
 /// A liquid that levels, freezes and boils.
 pub const WATER: u8 = 2;

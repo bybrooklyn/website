@@ -1,8 +1,8 @@
 //! What the page calls. Every function takes and gives plain numbers. The cells stay in the
 //! module's memory: `cells` gives a pointer to the first, of the border's top left corner, and the
-//! page reads them through a view over `memory.buffer`, `stride` cells to a row. Memory grows only
-//! in `create`, so a view made after it stays good until the next `create`. README.md lists each
-//! function.
+//! page reads them through a view over `memory.buffer`, `stride` cells to a row. `create`, `turn`
+//! and `flood` may move cells or grow memory, so the page refreshes its view afterward. README.md
+//! lists each function.
 //!
 //! There is one world per module. A page wanting two instantiates the module twice.
 
@@ -147,6 +147,18 @@ pub extern "C" fn shake(by: u32) {
 pub extern "C" fn flood(material: u32, x: i32, y: i32, most: u32) -> u32 {
     match world() {
         Some(world) if (material as usize) < MATERIALS.len() && MATERIALS[material as usize].paint | (material == 0) => world.flood(material as u8, x, y, most as usize) as u32,
+        _ => 0,
+    }
+}
+
+/// As `flood`, laying `count` level stripes whose colors begin at `first` across the filled space.
+/// For pride sand.
+#[unsafe(no_mangle)]
+pub extern "C" fn flood_striped(material: u32, x: i32, y: i32, most: u32, first: u32, count: u32) -> u32 {
+    match world() {
+        Some(world) if (1..MATERIALS.len()).contains(&(material as usize)) && MATERIALS[material as usize].paint => {
+            world.flood_striped(material as u8, x, y, most as usize, first.min(255) as u8, count.min(255) as u8) as u32
+        }
         _ => 0,
     }
 }
@@ -319,6 +331,12 @@ pub extern "C" fn set_edges(open: u32) {
 #[unsafe(no_mangle)]
 pub extern "C" fn count(material: u32) -> u32 {
     world().map_or(0, |world| if material < 256 { world.count(material as u8) as u32 } else { 0 })
+}
+
+/// 1 if any cell of a material lies in the world, stopping at the first.
+#[unsafe(no_mangle)]
+pub extern "C" fn has(material: u32) -> u32 {
+    world().map_or(0, |world| if material < 256 { world.has(material as u8) as u32 } else { 0 })
 }
 
 /// Half of the world's fingerprint: the low 32 bits for `part` 0, the high for 1.
