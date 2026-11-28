@@ -74,6 +74,15 @@ const NEAR: usize = 16;
 const SHALLOW: usize = 3;
 /// How long a column of a lighter liquid a heavier one sinks past at once (`drop`).
 const COLUMN: i32 = 32;
+/// How far down the sky the cloud deck lies, in hundredths of the world's height: a cloud rises to here
+/// and drifts there (`billow`).
+const DECK: i32 = 20;
+/// How many steps the breeze blows one way before it turns (`breeze`).
+const BREEZE: u64 = 2400;
+/// How deep a cloud a cell rising into it from beneath goes up through to its top (`rise`).
+const CLOUD_THROUGH: i32 = 96;
+/// How many cells of open sky a rising cloud's cell climbs a step at most (`rise`).
+const CLOUD_RISES: i32 = 3;
 /// Marks a cell found its level by being let go into the air, before its speed is known.
 const POURED: u32 = u32::MAX;
 /// The most cells a grain slides down a slope in one step, however fast it came: a grain that
@@ -1520,6 +1529,57 @@ impl World {
         (1..=depth).all(|k| self.sinks_into(density, self.cell_at(beside + k * self.stride)))
     }
 
+    /// A cloud above its base: it settles onto the base and slides off where it is steep, as sand does on
+    /// a floor, so what is fed in from beneath heaps into a dome over a flat base; it drifts a cell with
+    /// the breeze now and then, every cell of a cloud the same way, so the cloud travels whole while its
+    /// edges come and go; and now and then a cell steps aside, only to where it still touches cloud, so
+    /// a cloud billows and keeps together. It is always reached again: the breeze never stops.
+    #[inline(never)]
+    fn billow(&mut self, at: usize, x: i32, y: i32, p: Props, roll: u32) {
+        let s = self.stride;
+        let own = material(self.cell_at(at));
+        let breeze = self.breeze(y);
+        let open = |to: usize| self.rises_into(p.density, self.cell_at(to));
+        let touches = |to: usize, from: usize| [to - 1, to + 1, to - s, to + s].iter().any(|&n| n != from && material(self.cell_at(n)) == own);
+        let base = self.height * DECK / 100;
+        if y < base && (roll >> 20) & 3 == 0 {
+            // down onto the base, or down a side where the heap is steep
+            let side: isize = if (roll >> 22) & 1 == 0 { -1 } else { 1 };
+            for (to, dx) in [(at + s, 0), ((at + s).wrapping_add_signed(side), side as i32)] {
+                if open(to) && (dx == 0 || open(at.wrapping_add_signed(side))) {
+                    self.swap(at, to, 0, (x, y), (x + dx, y + 1));
+                    return;
+                }
+            }
+        }
+        if roll & 15 == 0 {
+            let to = at.wrapping_add_signed(breeze);
+            if open(to) {
+                self.swap(at, to, 0, (x, y), (x + breeze as i32, y));
+                return;
+            }
+        } else if (roll >> 4) & 63 == 0 {
+            let to = match (roll >> 10) & 3 {
+                0 => at - s,
+                1 => at + s,
+                2 => at - 1,
+                _ => at + 1,
+            };
+            if open(to) && touches(to, at) && (to + s != at || y > 1) {
+                let (dx, dy) = if to == at - s { (0, -1) } else if to == at + s { (0, 1) } else if to == at - 1 { (-1, 0) } else { (1, 0) };
+                self.swap(at, to, 0, (x, y), (x + dx, y + dy));
+                return;
+            }
+        }
+        self.stay(x, y);
+    }
+
+    /// Which way the breeze blows at row `y`: one way or the other, turning about every forty seconds,
+    /// and at different times in bands of the sky, so that clouds at different heights cross.
+    fn breeze(&self, y: i32) -> isize {
+        if ((self.steps / BREEZE) + (y / 48) as u64 + (self.seed & 1)).is_multiple_of(2) { 1 } else { -1 }
+    }
+
     /// The rule for gases: rise, straight or to a side by chance; or spread sideways toward
     /// somewhere higher, or anywhere when pushed from below.
     #[inline(always)]
@@ -1553,12 +1613,37 @@ impl World {
             }
             self.stay(x, y);
         }
-        // A gas that hovers, a cloud, does not rise: now and then it drifts a cell to a side. It could
-        // always have, so it is reached again next step.
+        // A cloud rises as any gas does until it reaches the cloud base, high in the sky (`DECK`), and
+        // above it heaps up and drifts with the breeze (`billow`). Rising into cloud from below, it
+        // goes up through it to the top of its column, so a cloud is fed from beneath and grows up from
+        // a flat base into a dome, as a cumulus does. (Until 28 Nov 2026 it hovered where it was put
+        // and never rose.)
         if p.drift != 0 {
-            let side: isize = if roll & 1 == 0 { -1 } else { 1 };
-            if (roll >> 1) & 31 == 0 && self.rises_into(p.density, self.cell_at(at.wrapping_add_signed(side))) {
-                self.swap(at, at.wrapping_add_signed(side), 0, (x, y), (x + side as i32, y));
+            if y <= self.height * DECK / 100 {
+                self.billow(at, x, y, p, roll);
+                return;
+            }
+            // straight up, a column at a time by a chance shared down the column, so a cloud rises whole
+            // rather than coming apart into wisps
+            let own = material(self.cell_at(at));
+            if chance(self.seed ^ 0xc10d, self.steps, x as usize) & 3 == 0 {
+                self.stay(x, y);
+                return;
+            }
+            let (mut top, mut through) = (at, 0);
+            while through < CLOUD_THROUGH && material(self.cell_at(top - s)) == own {
+                top -= s;
+                through += 1;
+            }
+            // and up to `CLOUD_RISES` cells through the open sky over that: the first always, onto the top
+            // of the cloud above it even where that is over the base, and more only below the base
+            let mut risen = 0;
+            while risen < CLOUD_RISES && (risen == 0 || y - through - risen - 1 >= self.height * DECK / 100) && self.rises_into(p.density, self.cell_at(top - s)) {
+                top -= s;
+                risen += 1;
+            }
+            if risen > 0 {
+                self.swap(at, top, 0, (x, y), (x, y - through - risen));
             } else {
                 self.stay(x, y);
             }

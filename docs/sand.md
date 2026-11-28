@@ -2099,3 +2099,21 @@ engine of its own on the page's thread holds every window side by side, 18 by 18
 apart by glass, steps 30 times a second only while the column is in sight and the page is seen, and
 starts each window over every 8 seconds, the windows staggered. Each is drawn a pixel a cell in the
 engine's colors. With reduced motion asked for, the squares stay still as they were.
+
+## Clouds rise and heap, 28 November (the water cycle, first part)
+
+The owner found clouds lacking: they never went up and did not look real, and asked for a realistic
+system; she chose the whole water cycle. First, how a cloud moves and looks. A cloud no longer hovers
+where it is put. Below the cloud base (`DECK`, a fifth of the way down the sky) it rises straight up,
+up to three cells a step (`CLOUD_RISES`), a column at a time by a chance shared down the column so it
+rises whole rather than as wisps; rising into cloud, a cell goes up through it to the top of its
+column (`CLOUD_THROUGH`), so a cloud is fed from beneath. Above the base (`billow`) it settles onto the
+base and slides off where it is steep, as sand does on a floor, so it heaps into a dome over a flat
+base, as a cumulus does (the first try stopped it at the base and it gathered under it, flat on top
+with icicles under); it drifts with a breeze that turns every 2,400 steps and differs by bands of the
+sky (`breeze`), the same for every cell of a cloud so it travels whole; and its edges billow. It is
+drawn soft and deep (`DRAW_SOFT` with `DRAW_DEEP`, a cloud's alone): bright where it meets the sky and
+greyer and a little bluer the more of it lies above, in its cells and in its haze. Its color is a
+pale grey (214, 207, 218); the test that every two materials differ in color no longer compares a
+cloud with grains and solids, since it is only ever drawn as haze, crowded as the pale colors are.
+Rain is still the old line for now; the next part makes it fall from thick cloud as a fine shower.

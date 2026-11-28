@@ -216,7 +216,7 @@ pub const MATERIALS: &[Material] = &[
     Material { name: "brine", kind: Kind::Liquid, density: 106, slide: 0, roll: 0, spread: 12, fall: 12, pace: 0, drift: 0, level: 1, conduct: 32, made: ROOM, latent: 8, warms: 0, toward: 0, airy: false, glow: 0, color: [72, 170, 150, 235], vary: [22, 24, 24], paint: false },
     Material { name: "mud", kind: Kind::Liquid, density: 130, slide: 0, roll: 0, spread: 2, fall: 5, pace: 48, drift: 0, level: 6, conduct: 14, made: ROOM, latent: 16, warms: 0, toward: 0, airy: false, glow: 0, color: [116, 108, 56, 255], vary: [26, 24, 20], paint: true },
     Material { name: "glass", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 16, made: ROOM, latent: 0, warms: 0, toward: 0, airy: false, glow: 0, color: [176, 240, 196, 120], vary: [18, 14, 18], paint: true },
-    Material { name: "cloud", kind: Kind::Gas, density: 6, slide: 0, roll: 0, spread: 3, fall: 1, pace: 0, drift: 1, level: 0, conduct: 2, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 0, color: [128, 128, 166, 225], vary: [22, 22, 24], paint: true },
+    Material { name: "cloud", kind: Kind::Gas, density: 6, slide: 0, roll: 0, spread: 3, fall: 1, pace: 0, drift: 1, level: 0, conduct: 2, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 0, color: [214, 207, 218, 232], vary: [14, 14, 16], paint: true },
     Material { name: "lightning", kind: Kind::Bolt, density: 255, slide: 0, roll: 0, spread: 0, fall: 24, pace: 0, drift: 0, level: 0, conduct: 0, made: 250, latent: 0, warms: -30, toward: 0, airy: true, glow: 1, color: [252, 252, 174, 255], vary: [0, 0, 0], paint: true },
     Material { name: "flash", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 0, made: 255, latent: 0, warms: -50, toward: 0, airy: true, glow: 1, color: [252, 252, 174, 255], vary: [0, 0, 0], paint: false },
     Material { name: "fumes", kind: Kind::Gas, density: 2, slide: 0, roll: 0, spread: 3, fall: 2, pace: 0, drift: 0, level: 0, conduct: 10, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 4, color: [160, 200, 130, 210], vary: [0, 0, 0], paint: false },
@@ -650,6 +650,9 @@ const fn palette() -> [u8; 2048] {
             (1 | 2, Kind::Fire) => DRAW_LIGHT | DRAW_SOFT,
             (1 | 2, _) => DRAW_LIGHT,
             (4, _) => DRAW_SOFT | DRAW_FADE,
+            // a cloud, soft and deep: lit on top and darker the more of it lies above (`DRAW_DEEP` with
+            // `DRAW_SOFT` is a cloud's alone)
+            _ if at == CLOUD as usize => DRAW_SOFT | DRAW_DEEP,
             (_, Kind::Gas) => DRAW_SOFT,
             // water, the one clear liquid deep enough to show it, and the one that foams
             _ if at == WATER as usize => DRAW_DEEP | DRAW_SPRAY,
@@ -888,7 +891,10 @@ mod tests {
             for &b in &drawn[k + 1..] {
                 // snow and steam are both white: one is a powder that falls and lies, the other a soft
                 // gas that rises
-                if (lights(a) && lights(b)) || (a.min(b), a.max(b)) == (STEAM, SNOW) {
+                // and a cloud is drawn only as soft haze, shaded by its depth, never as grains: it is told
+                // apart from the other gases by color, and from grains and solids by being haze
+                let cloud_and_not_gas = |c: u8, d: u8| c == CLOUD && MATERIALS[d as usize].kind != Kind::Gas;
+                if (lights(a) && lights(b)) || (a.min(b), a.max(b)) == (STEAM, SNOW) || cloud_and_not_gas(a, b) || cloud_and_not_gas(b, a) {
                     continue;
                 }
                 let seen = |m: u8| {

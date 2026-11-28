@@ -89,6 +89,9 @@ export const FADE = 32;
 /** The speed at which spray is as pale as it gets, and how far toward white that is. */
 const FOAM = { speed: 9, pale: 0.55 };
 
+/** A cloud: how many cells down it greys through, how much brighter its top is, and what its deepest part is multiplied by (grey-blue). */
+const CLOUD = { cells: 16, top: 1.1, under: [0.6, 0.6, 0.68] };
+
 /** Lava drawn molten: the heat it sets at and comes out at, how much cooler a streak is, the heat below which a crust forms all through, how many cells across a plate of crust is, and how many cells deep a settled pool's crust is. */
 const MOLTEN = { set: 100, fresh: 250, streak: 0.18, crustFrom: 0.55, plate: 9, skin: 6 };
 
@@ -233,6 +236,18 @@ vec4 colorOf(uvec4 cell, out uint mode) {
         rgb = base.rgb + (float(cell.g) / 255.0 - 0.5) * vary.rgb;
     }
     return vec4(clamp(rgb, 0.0, 1.0), base.a);
+}
+// A cloud's color where it is (soft and deep together, \`CLOUD\`): bright where it meets the sky above,
+// greyer and bluer the more of it lies above, as a cloud's underside is.
+vec3 billow(vec3 rgb, uvec4 raw, ivec2 at) {
+    int over = 0;
+    for (int k = 1; k <= ${CLOUD.cells}; k++) {
+        if (at.y - k < 0 || texelFetch(cells, ivec2(at.x, at.y - k), 0).r != raw.r) break;
+        over++;
+    }
+    float deep = float(over) / ${CLOUD.cells.toFixed(1)};
+    vec3 lit = min(rgb * ${CLOUD.top.toFixed(2)}, vec3(1.0));
+    return over == 0 ? lit : mix(rgb, rgb * vec3(${CLOUD.under.join(", ")}), deep);
 }`;
 
 /** Gathers the light and the soft cells of each two by two cells into one texel of each of two pictures half the grid's size. */
@@ -262,7 +277,10 @@ void main() {
                 shine += color.rgb * eased * eased;
                 // a flame is soft and gives light: it is gathered into the body of the fire, by its heat
                 if ((mode & 4u) != 0u) flame += 0.35 + 0.65 * eased;
-            } else if ((mode & 4u) != 0u) haze += vec4(color.rgb * color.a, color.a);
+            } else if ((mode & 4u) != 0u) {
+                if ((mode & 8u) != 0u) color.rgb = billow(color.rgb, cell, ivec2(up.x, size.y - 1 - up.y));
+                haze += vec4(color.rgb * color.a, color.a);
+            }
         }
     }
     // the fourth number of the light is the fire's body
@@ -449,7 +467,7 @@ vec4 shade(ivec2 at, int depth) {
     uvec4 raw = texelFetch(cells, at, 0);
     vec4 cell = colorOf(raw, mode);
     // a deep liquid just under a sheen is drawn as the sheen as far down as the wave reaches
-    if ((mode & 8u) != 0u && (mode & 64u) == 0u && at.y > 0) {
+    if ((mode & 12u) == 8u && (mode & 64u) == 0u && at.y > 0) {
         float w = wobble(float(at.x));
         for (int k = 1; k <= 3; k++) {
             if (float(k) > w + 1.0 || at.y - k < 0) break;
@@ -474,7 +492,8 @@ vec4 shade(ivec2 at, int depth) {
         else cell.rgb *= 1.0 - ${GRAIN.toFixed(2)} * float(raw.g & 7u) / 7.0;
         giving += 1.0;
     }
-    if ((mode & 8u) != 0u) {
+    if ((mode & 12u) == 12u) cell.rgb = billow(cell.rgb, raw, at);
+    if ((mode & 12u) == 8u) {
         // a deep cell: lighter at the surface, darker the more of it lies above
         int over = 0;
         for (int k = 1; k <= ${DEPTH.cells}; k++) {

@@ -870,20 +870,22 @@ fn lava_fuses_the_sand_it_lies_against_to_glass() {
 }
 
 #[test]
-fn a_cloud_hovers_where_it_is_put_and_rains_itself_away() {
+fn a_cloud_rises_to_its_base_heaps_over_it_and_rains_itself_away() {
     let mut world = World::new(160, 120, 11);
     world.paint(STONE, 0, 118, 159, 119, 1, 100, false);
-    for y in 20..30 {
+    for y in 60..70 {
         world.paint(CLOUD, 40, y, 120, y, 0, 100, false);
     }
     let cloud = world.count(CLOUD);
     run(&mut world, 600);
-    // it has not risen or fallen: no cell of it lies above or below where it was put, by more than a cell
+    // it has risen to the cloud base, a fifth of the way down (row 24), and heaped over it: nothing of it
+    // lies more than a cell under the base, and its top is well over it
     let rows: Vec<i32> = (0..118).filter(|&y| (0..160).any(|x| world.at(x, y) == CLOUD)).collect();
-    assert!(*rows.first().unwrap() >= 19 && *rows.last().unwrap() <= 30, "it hovers: rows {:?} to {:?}", rows.first(), rows.last());
+    let (top, bottom) = (*rows.first().unwrap(), *rows.last().unwrap());
+    assert!(bottom <= 25 && top < 20, "it rises to its base and heaps over it: rows {top} to {bottom}");
     // each drop is a cell of the cloud: cloud and water together are what the cloud was
     let (left, water) = (world.count(CLOUD), world.count(WATER));
-    println!("cloud {cloud}: {left} left after ten seconds, {water} rained");
+    println!("cloud {cloud}: {left} left after ten seconds, {water} rained, rows {top} to {bottom}");
     assert_eq!(left + water, cloud);
     assert!(water > cloud / 20 && (0..160).any(|x| world.at(x, 117) == WATER), "it rains, and the rain reaches the ground");
     run(&mut world, 20000);
