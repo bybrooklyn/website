@@ -45,6 +45,7 @@ export async function liveSwatches(swatches: Live[], palette: Uint8Array, materi
     const columns = left(swatches.length);
     const rows = WINDOW + 1;
     if (!engine.create(columns, rows, 0x5a7c4, 0)) return;
+    engine.set_weather(1);
     // the walls between the windows and the floor under them
     for (let index = 0; index <= swatches.length; index++) engine.paint(glass, left(index) - 1, 0, left(index) - 1, rows - 1, 0, 100, 1);
     engine.paint(glass, 0, rows - 1, columns - 1, rows - 1, 0, 100, 1);

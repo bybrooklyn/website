@@ -164,6 +164,8 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
     /** A new world of this size, and what goes with it. */
     const begin = (made: Engine, columns: number, rows: number, seed: number): boolean => {
         if (!made.create(columns, rows, seed >>> 0, 0)) return false;
+        // the weather: water goes up off what lies open, clouds gather high and rain
+        made.set_weather(1);
         look(made);
         palette = new Uint8Array(3072);
         palette.set(new Uint8Array(made.memory.buffer, made.palette(), 2048));

@@ -278,6 +278,14 @@ pub extern "C" fn set_sleeping(on: u32) {
     }
 }
 
+/// Whether water goes up into the air off what lies open, as weather (1), or not (0, as a world is made).
+#[unsafe(no_mangle)]
+pub extern "C" fn set_weather(on: u32) {
+    if let Some(world) = world() {
+        world.weathering = on != 0;
+    }
+}
+
 /// Slow motion: each step taken in this many parts (4), or whole (1), from the next whole step on.
 #[unsafe(no_mangle)]
 pub extern "C" fn set_slow(parts: u32) {

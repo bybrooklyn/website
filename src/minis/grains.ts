@@ -26,6 +26,7 @@ export interface Engine {
     heard(kind: number): number;
     set_levelling(on: number): void;
     set_slow(parts: number): void;
+    set_weather(on: number): void;
     part(): number;
     rewritten(fresh: number): void;
     clear(): void;

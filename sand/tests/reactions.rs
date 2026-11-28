@@ -870,8 +870,9 @@ fn lava_fuses_the_sand_it_lies_against_to_glass() {
 }
 
 #[test]
-fn a_cloud_rises_to_its_base_heaps_over_it_and_rains_itself_away() {
+fn a_cloud_rises_to_its_base_heaps_over_it_and_rains_and_the_water_goes_round() {
     let mut world = World::new(160, 120, 11);
+    world.weathering = true;
     world.paint(STONE, 0, 118, 159, 119, 1, 100, false);
     for y in 60..70 {
         world.paint(CLOUD, 40, y, 120, y, 0, 100, false);
@@ -882,14 +883,20 @@ fn a_cloud_rises_to_its_base_heaps_over_it_and_rains_itself_away() {
     // lies more than a cell under the base, and its top is well over it
     let rows: Vec<i32> = (0..118).filter(|&y| (0..160).any(|x| world.at(x, y) == CLOUD)).collect();
     let (top, bottom) = (*rows.first().unwrap(), *rows.last().unwrap());
-    assert!(bottom <= 25 && top < 20, "it rises to its base and heaps over it: rows {top} to {bottom}");
-    // each drop is a cell of the cloud: cloud and water together are what the cloud was
+    assert!(bottom <= 28 && top < 20, "it rises to its base and heaps over it: rows {top} to {bottom}");
+    // each drop is a cell of the cloud, and what lies on the ground goes up again as vapour: cloud,
+    // water, vapour and snow together are what the cloud was
+    let all = |world: &World| world.count(CLOUD) + world.count(WATER) + world.count(sand::materials::VAPOUR) + world.count(SNOW);
     let (left, water) = (world.count(CLOUD), world.count(WATER));
     println!("cloud {cloud}: {left} left after ten seconds, {water} rained, rows {top} to {bottom}");
-    assert_eq!(left + water, cloud);
+    assert_eq!(all(&world), cloud);
     assert!(water > cloud / 20 && (0..160).any(|x| world.at(x, 117) == WATER), "it rains, and the rain reaches the ground");
+    // and the water goes round: in a while there is water on the ground and cloud in the sky still,
+    // and none of it lost
     run(&mut world, 20000);
-    assert!(world.count(CLOUD) * 20 < cloud, "and rains itself away: {} left", world.count(CLOUD));
+    println!("after 20,000 steps: {} cloud, {} water, {} vapour", world.count(CLOUD), world.count(WATER), world.count(sand::materials::VAPOUR));
+    assert_eq!(all(&world), cloud);
+    assert!(world.count(CLOUD) < cloud && world.count(WATER) > 0, "it has rained");
 }
 
 #[test]

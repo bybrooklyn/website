@@ -2129,3 +2129,23 @@ like. A cloud at 20 or colder lets fall snow instead. Drops are drawn bluer (the
 was 0.55), so a falling drop reads as rain, not as white spray. To make room in the engine, `visit` is
 no longer inlined into both ways the rows are worked: 20 KiB smaller (105.6 KiB), for about 5 per cent
 more time a step in the flood film (0.99 to 1.04 ms).
+
+## Vapour, evaporation and clouds over thermals, 28 November (the water cycle, third part)
+
+Water now goes round. With the weather on (`set_weather`, which the page and the swatches turn on; off
+as a world is made, so the tests of a world coming to rest and of how much of each material there is
+stay as they were): each step one cell of the world in 768 is looked at (`weather`), and water there
+with air over it trades places with the air as vapour, keeping its heat; so a lake asleep stays asleep
+but where a cell is picked. Vapour (material 30, added at the end of the table so shared links keep
+their numbers; unseen, latent heat 8 as water and cloud have) rises as a gas. Where it is cold, its
+heat less a lapse that grows with height to 30 at the top of the sky (worked out when it is needed, not
+kept in the air's heat: kept there, every move would wake the heat pass), it is cloud: seldom out of
+clear air (1 in 32 a step), at once beside cloud. Only over thermals (`thermal`: every third patch of 96
+columns and now and then another, drifting along): high up but not over one, vapour drifts with the
+breeze until it is. So clouds form apart, over the thermals, with clear sky between; without thermals
+they made one sheet the width of the sky. A wisp of cloud, a cell with no more than one other beside
+it, goes back to vapour now and then (1 in 256), so wisps fade and clouds grow. Under a roof, vapour
+settles as dew, a drop now and then. Rain and snow (the second part) now happen only with the weather
+on. On the page a lake along the floor makes separate clouds high up within fifteen seconds, which grow
+and thicken over the next minute, and rain. Measured in tests: a lake 200 wide makes over a thousand
+cells of cloud in 12,000 steps, rows 23 to 36, none of its water lost; a cloud at 10 snows.

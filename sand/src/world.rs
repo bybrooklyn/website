@@ -87,6 +87,15 @@ const RAIN_THICK: u32 = 40;
 const RAIN_FROM: u32 = 4;
 /// At or below this heat a cloud lets fall snow rather than rain (`billow`).
 const SNOW_FROM: u8 = 20;
+/// One cell of the world in this many is looked at each step for water to go up off it (`weather`).
+const EVAPORATE: u32 = 768;
+/// How much colder the air is at the top of the sky than at the floor (`lapse`).
+const LAPSE: i32 = 30;
+/// Vapour this cold, after the lapse, is cloud; beside cloud, this much warmer will do (`vapour`).
+const DEW: i32 = 18;
+const DEW_BESIDE: i32 = 6;
+/// How many columns across a thermal is, where clouds form (`thermal`).
+const THERMAL: u64 = 96;
 /// How many cells of open sky a rising cloud's cell climbs a step at most (`rise`).
 const CLOUD_RISES: i32 = 3;
 /// Marks a cell found its level by being let go into the air, before its speed is known.
@@ -284,6 +293,11 @@ pub struct World {
     /// Whether a liquid under its own kind finds its level (`levels`). On, but for a test that holds a
     /// sleeping world equal to one fully awake: that reaches farther than a change wakes.
     pub levelling: bool,
+    /// Whether water goes up into the air off what lies open, clouds rain and vapour is cloud (`weather`,
+    /// `vapour`, `rise`). Off as a world is made, and turned on by the page (`set_weather`): with water in
+    /// the open the weather never stops, and the tests of a world coming to rest, or of how much of each
+    /// material there is, are of a world without it.
+    pub weathering: bool,
     /// Slow motion: how many parts each step is taken in (1, or 4 when slowed). In each part what is
     /// falling falls its share of the way; all else is done in the last part alone.
     pub parts: u32,
@@ -328,6 +342,7 @@ impl World {
             fired: vec![0; REACTIONS.len()],
             levelled: 0,
             levelling: true,
+            weathering: false,
             parts: 1,
             part: 0,
             parts_next: 1,
@@ -653,6 +668,9 @@ impl World {
         if last {
             self.level();
             self.heat();
+            if self.weathering {
+                self.weather();
+            }
             self.part = 0;
         } else {
             self.part += 1;
@@ -1548,31 +1566,23 @@ impl World {
         let open = |to: usize| self.rises_into(p.density, self.cell_at(to));
         let touches = |to: usize, from: usize| [to - 1, to + 1, to - s, to + s].iter().any(|&n| n != from && material(self.cell_at(n)) == own);
         let base = self.height * DECK / 100;
-        // Rain, from the underside alone: by how thick the cloud is over it, from a drizzle under a wisp
-        // (1 in 2048 a step) to a shower under a heavy one, each drop a cell of the cloud let go at a
-        // speed of its own, so a big cloud lets fall a dense, ragged shower of fine drops, thinner at the
-        // top. Snow where the cloud is cold.
-        if material(self.cell_at(at + s)) == EMPTY {
-            let mut thick = 0;
-            while thick < RAIN_THICK && material(self.cell_at(at - (thick as usize + 1) * s)) == own {
-                thick += 1;
-            }
-            let wet = chance(self.seed ^ 0x9a1d, self.steps, at);
-            if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).max(1) {
-                let cell = self.cell_at(at);
-                let drop = if temperature(cell) <= SNOW_FROM { crate::materials::SNOW } else { crate::materials::WATER };
-                let speed = 1 + (wet >> 12) % 4;
-                self.cells[at] = drop as u32 | crate::materials::made_shade(drop, wet >> 16) << 8 | (temperature(cell) as u32) << 16 | self.clock << 24 | speed << 28;
-                self.touch(x, y, x, y + 1);
-                self.warmed(x, y, x, y);
+        // A cell of cloud with no more than one other beside it, a wisp, goes back to vapour now and then,
+        // and the vapour joins the next cloud it meets: so wisps fade and clouds grow, apart, rather than
+        // spreading into one thin sheet.
+        if self.weathering {
+            let near = [at - 1, at + 1, at - s, at + s].iter().filter(|&&n| material(self.cell_at(n)) == own).count();
+            if near <= 1 && (roll >> 24) & 255 == 0 {
+                self.cells[at] = (self.cell_at(at) & 0x00ff_ff00) | crate::materials::VAPOUR as u32 | self.clock << 24;
+                self.touch(x, y, x, y);
                 return;
             }
         }
         if y < base && (roll >> 20) & 3 == 0 {
-            // down onto the base, or down a side where the heap is steep
+            // down onto the base, or down a side where the heap is steep, only to where it still touches
+            // cloud, so a heap holds together
             let side: isize = if (roll >> 22) & 1 == 0 { -1 } else { 1 };
             for (to, dx) in [(at + s, 0), ((at + s).wrapping_add_signed(side), side as i32)] {
-                if open(to) && (dx == 0 || open(at.wrapping_add_signed(side))) {
+                if open(to) && (dx == 0 || (open(at.wrapping_add_signed(side)) && touches(to, at))) {
                     self.swap(at, to, 0, (x, y), (x + dx, y + 1));
                     return;
                 }
@@ -1606,6 +1616,86 @@ impl World {
         if ((self.steps / BREEZE) + (y / 48) as u64 + (self.seed & 1)).is_multiple_of(2) { 1 } else { -1 }
     }
 
+    /// Water goes up into the air off what lies open to the sky: a few cells of the world, picked by
+    /// chance each step (one in `EVAPORATE` of them), and of those, water with air over it trades places
+    /// with the air as vapour, its heat with it. Picking few, a lake asleep stays asleep but where a cell
+    /// is picked, and a puddle in the open is gone in a minute or so; cold water goes seldom.
+    fn weather(&mut self) {
+        let cells = (self.width * self.height) as u32;
+        let picks = cells / EVAPORATE + 1;
+        let s = self.stride;
+        for k in 0..picks {
+            let roll = chance(self.seed ^ 0xe7a9, self.steps, k as usize);
+            let place = roll % cells;
+            let (x, y) = ((place % self.width as u32) as i32, (place / self.width as u32) as i32);
+            if y == 0 {
+                continue;
+            }
+            let at = self.index(x, y);
+            let (cell, above) = (self.cell_at(at), self.cell_at(at - s));
+            if material(cell) != crate::materials::WATER || material(above) != EMPTY || (temperature(cell) < ROOM && (roll >> 28) != 0) {
+                continue;
+            }
+            self.cells[at - s] = crate::materials::VAPOUR as u32 | (cell & 0x00ff_0000) | self.clock << 24;
+            self.cells[at] = (above & 0x00ff_ffff) | self.clock << 24;
+            self.touch(x, y - 1, x, y);
+            self.warmed(x, y - 1, x, y);
+        }
+    }
+
+    /// Whether air rises over column `x` now, a thermal, where vapour may be cloud: every third patch of
+    /// `THERMAL` columns and now and then another, drifting slowly along, so clouds form apart, over them,
+    /// with clear sky between, rather than as one sheet the width of the sky.
+    fn thermal(&self, x: i32) -> bool {
+        let patch = (x as u64 + self.steps / 24) / THERMAL;
+        patch % 3 == 0 || chance(self.seed ^ 0x7e3a, patch, 0) & 7 == 0
+    }
+
+    /// How much colder the air is at row `y` than at the floor: nothing there, `LAPSE` at the top.
+    fn lapse(&self, y: i32) -> i32 {
+        (self.height - y) * LAPSE / self.height
+    }
+
+    /// Vapour, before it rises as a gas: where it is cold, its heat less how much colder the air is at
+    /// its height (`lapse`), it is cloud, seldom out of clear air and at once beside cloud; and
+    /// under a roof, where it can rise no further, it settles as dew, a drop now and then. Gives whether
+    /// it is done with for this step.
+    #[inline(never)]
+    fn vapour(&mut self, at: usize, x: i32, y: i32, roll: u32) -> bool {
+        let s = self.stride;
+        let cell = self.cell_at(at);
+        let above = self.cell_at(at - s);
+        let cloud = crate::materials::CLOUD;
+        let beside = [at - 1, at + 1, at - s, at + s].iter().any(|&n| material(self.cell_at(n)) == cloud);
+        let cold = temperature(cell) as i32 - self.lapse(y);
+        // out of clear air seldom, a seed now and then; beside cloud at once: so clouds start from a few
+        // seeds and grow where the vapour meets them, as clouds apart rather than one even sheet
+        let becomes = if !self.thermal(x) {
+            // high in the sky but not over a thermal, it drifts along with the breeze until it is over one,
+            // where it is cloud; lower, it rises as a gas
+            if y > self.height * DECK / 100 {
+                return false;
+            }
+            let side = self.breeze(y);
+            let to = at.wrapping_add_signed(side);
+            if material(self.cell_at(to)) == EMPTY {
+                self.swap(at, to, 0, (x, y), (x + side as i32, y));
+            } else {
+                self.stay(x, y);
+            }
+            return true;
+        } else if (cold <= DEW && (roll >> 24) & 31 == 0) || (beside && cold <= DEW + DEW_BESIDE) {
+            cloud
+        } else if !matches!(props(above).kind, Kind::Empty | Kind::Gas) && (roll >> 20) & 63 == 0 {
+            crate::materials::WATER
+        } else {
+            return false;
+        };
+        self.cells[at] = becomes as u32 | crate::materials::made_shade(becomes, roll >> 8) << 8 | (cell & 0x00ff_0000) | self.clock << 24;
+        self.touch(x, y, x, y);
+        true
+    }
+
     /// The rule for gases: rise, straight or to a side by chance; or spread sideways toward
     /// somewhere higher, or anywhere when pushed from below.
     #[inline(always)]
@@ -1613,6 +1703,9 @@ impl World {
         let s = self.stride;
         let roll = chance(self.seed, self.steps, at);
         let above = self.cell_at(at - s);
+        if self.weathering && material(self.cell_at(at)) == crate::materials::VAPOUR && self.vapour(at, x, y, roll) {
+            return;
+        }
         // A bubble of gas under a liquid rises through it a cell a step. Without this, water beside
         // a bubble spreads sideways into it for ever and it never comes up.
         if props(above).kind == Kind::Liquid && clock_of(above) != self.clock {
@@ -1645,6 +1738,27 @@ impl World {
         // a flat base into a dome, as a cumulus does. (Until 28 Nov 2026 it hovered where it was put
         // and never rose.)
         if p.drift != 0 {
+            // Rain, from the underside alone: by how thick the cloud is over it, from a drizzle under a wisp
+            // (1 in 2048 a step) to a shower under a heavy one, each drop a cell of the cloud let go at a
+            // speed of its own, so a big cloud lets fall a dense, ragged shower of fine drops, thinner at the
+            // top. Snow where the cloud is cold.
+            if self.weathering && material(self.cell_at(at + s)) == EMPTY {
+                let mut thick = 0;
+                let own = material(self.cell_at(at));
+                while thick < RAIN_THICK && material(self.cell_at(at - (thick as usize + 1) * s)) == own {
+                    thick += 1;
+                }
+                let wet = chance(self.seed ^ 0x9a1d, self.steps, at);
+                if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).max(1) {
+                    let cell = self.cell_at(at);
+                    let drop = if temperature(cell) <= SNOW_FROM { crate::materials::SNOW } else { crate::materials::WATER };
+                    let speed = 1 + (wet >> 12) % 4;
+                    self.cells[at] = drop as u32 | crate::materials::made_shade(drop, wet >> 16) << 8 | (temperature(cell) as u32) << 16 | self.clock << 24 | speed << 28;
+                    self.touch(x, y, x, y + 1);
+                    self.warmed(x, y, x, y);
+                    return;
+                }
+            }
             if y <= self.height * DECK / 100 {
                 self.billow(at, x, y, p, roll);
                 return;
@@ -1982,6 +2096,7 @@ impl World {
         }
         next.levelled = self.levelled;
         next.levelling = self.levelling;
+        next.weathering = self.weathering;
         next.parts = self.parts;
         next.part = self.part;
         next.parts_next = self.parts_next;

@@ -172,6 +172,9 @@ pub const BOLT: u8 = 27;
 pub const FLASH: u8 = 28;
 /// What acid gives off as it eats: a pale gas that bubbles up through the acid, rises and fades.
 pub const FUMES: u8 = 29;
+/// Water in the air, unseen but for a faint haze: it rises off water lying open to the sky, and high
+/// in the sky, where the air is cold, it is cloud (`World::weather`, `World::vapour`).
+pub const VAPOUR: u8 = 30;
 
 /// The shade a material with `glow` 3 is given picks its color: a stripe's number times 4, with
 /// the lowest two bits a slight shade of its own, so stripes of 64 colors can be poured.
@@ -216,10 +219,11 @@ pub const MATERIALS: &[Material] = &[
     Material { name: "brine", kind: Kind::Liquid, density: 106, slide: 0, roll: 0, spread: 12, fall: 12, pace: 0, drift: 0, level: 1, conduct: 32, made: ROOM, latent: 8, warms: 0, toward: 0, airy: false, glow: 0, color: [72, 170, 150, 235], vary: [22, 24, 24], paint: false },
     Material { name: "mud", kind: Kind::Liquid, density: 130, slide: 0, roll: 0, spread: 2, fall: 5, pace: 48, drift: 0, level: 6, conduct: 14, made: ROOM, latent: 16, warms: 0, toward: 0, airy: false, glow: 0, color: [116, 108, 56, 255], vary: [26, 24, 20], paint: true },
     Material { name: "glass", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 16, made: ROOM, latent: 0, warms: 0, toward: 0, airy: false, glow: 0, color: [176, 240, 196, 120], vary: [18, 14, 18], paint: true },
-    Material { name: "cloud", kind: Kind::Gas, density: 6, slide: 0, roll: 0, spread: 3, fall: 1, pace: 0, drift: 1, level: 0, conduct: 2, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 0, color: [214, 207, 218, 232], vary: [14, 14, 16], paint: true },
+    Material { name: "cloud", kind: Kind::Gas, density: 6, slide: 0, roll: 0, spread: 3, fall: 1, pace: 0, drift: 1, level: 0, conduct: 2, made: ROOM, latent: 8, warms: 0, toward: 0, airy: true, glow: 0, color: [214, 207, 218, 232], vary: [14, 14, 16], paint: true },
     Material { name: "lightning", kind: Kind::Bolt, density: 255, slide: 0, roll: 0, spread: 0, fall: 24, pace: 0, drift: 0, level: 0, conduct: 0, made: 250, latent: 0, warms: -30, toward: 0, airy: true, glow: 1, color: [252, 252, 174, 255], vary: [0, 0, 0], paint: true },
     Material { name: "flash", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 0, made: 255, latent: 0, warms: -50, toward: 0, airy: true, glow: 1, color: [252, 252, 174, 255], vary: [0, 0, 0], paint: false },
     Material { name: "fumes", kind: Kind::Gas, density: 2, slide: 0, roll: 0, spread: 3, fall: 2, pace: 0, drift: 0, level: 0, conduct: 10, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 4, color: [160, 200, 130, 210], vary: [0, 0, 0], paint: false },
+    Material { name: "vapour", kind: Kind::Gas, density: 2, slide: 0, roll: 0, spread: 3, fall: 2, pace: 0, drift: 0, level: 0, conduct: 2, made: ROOM, latent: 8, warms: 0, toward: 0, airy: true, glow: 0, color: [170, 190, 235, 0], vary: [0, 0, 0], paint: false },
 ];
 
 /// In a reaction, a neighbor of any material that lets air in (`airy`).
@@ -700,6 +704,7 @@ mod tests {
             (BOLT, "lightning"),
             (FLASH, "flash"),
             (FUMES, "fumes"),
+            (VAPOUR, "vapour"),
         ];
         for (number, name) in named {
             assert_eq!(MATERIALS[number as usize].name, name);
@@ -893,6 +898,10 @@ mod tests {
                 // and a cloud is drawn only as soft haze, shaded by its depth, never as grains: it is told
                 // apart from the other gases by color, and from grains and solids by being haze
                 let cloud_and_not_gas = |c: u8, d: u8| c == CLOUD && MATERIALS[d as usize].kind != Kind::Gas;
+                // and vapour is all but unseen, a faint haze
+                if a == VAPOUR || b == VAPOUR {
+                    continue;
+                }
                 if (lights(a) && lights(b)) || (a.min(b), a.max(b)) == (STEAM, SNOW) || cloud_and_not_gas(a, b) || cloud_and_not_gas(b, a) {
                     continue;
                 }
