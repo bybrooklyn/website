@@ -138,9 +138,9 @@ test("the cells are where the engine says, four bytes each, in a frame of border
     expect(palette[3]).toBe(0);
 });
 
-test("the world is far larger than the stage, and a phone's is smaller", () => {
-    expect(worldSize(748)).toEqual({ columns: 2400, rows: 1200 });
-    expect(worldSize(350)).toEqual({ columns: 1200, rows: 900 });
+test("the world is the size of the stage, within its least and most", () => {
+    expect(worldSize(1180.6, 790.2)).toEqual({ columns: 1180, rows: 790 });
+    expect(worldSize(50, 9000)).toEqual({ columns: 160, rows: 4096 });
 });
 
 test("a view stops at whole sizes of a grain down to the one that shows the whole world, and is kept to the world", () => {

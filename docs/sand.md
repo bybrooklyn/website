@@ -2076,3 +2076,15 @@ The rule that moved liquids as sand:box's do (`flows` and its helpers, `World::f
 levelling pass, now run every step, pours it flat; the owner asked that liquids simply be made better.
 It freed about 7 KiB: `sand.wasm` is 119.6 KiB and the build without SIMD 121.0 KiB, both under
 128 again, which is the limit for both once more. The fingerprint is unchanged: the switch was off.
+
+## A page of its own, 28 November
+
+Sand left the minis for `/sand/` (`src/pages/sand.astro`), as the owner chose on 27 November and again
+on 28 November ("whole window"): the world fills the window below the site's strip and trail, edge to
+edge and square (no rounding on the stage, its canvases or the panel), with the column on its right,
+and on a phone the column under it. The world is made the size of the stage, a CSS pixel to a cell,
+between 160 and 4096 a side (`worldSize`), its floor along the foot of the window, where it was a fixed
+2400 by 1200 seen through a smaller stage; "fill the window" is gone, since the page is the window. The
+words that stood above and below the old stage are in an "about" fold in the column. The minis keep
+Sand's card and its live preview, which link to `/sand/` (minis now take `opens`, as projects do), the
+old address is sent on to the new, and `/sand/` is an opened page like a project's.

@@ -114,6 +114,8 @@ const minis = defineCollection({
         draft: z.boolean().default(false),
         /** Left out of every build, drafts shown or not. Its script must also be left out of src/scripts/mini.ts. */
         hidden: z.boolean().default(false),
+        /** A page of its own that the mini opens, as "/sand/", in place of one under /minis/. */
+        opens: z.string().optional(),
     }),
 });
 

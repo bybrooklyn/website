@@ -8,15 +8,13 @@ import "../../styles/minis.css";
 import PrevNext from "../../components/PrevNext.astro";
 import Opened from "../../layouts/Opened.astro";
 import { site } from "../../data/site";
-import { getMinis, type Mini } from "../../lib/minis";
+import { getMinis, miniPage, type Mini } from "../../lib/minis";
 import { miniFacts, sharePicture } from "../../lib/share";
 
 export const getStaticPaths = (async () => {
+    // a mini that opens a page of its own (Sand, at /sand/) has none here
     const minis = await getMinis();
-    return minis.map((mini, index) => ({
-        params: { slug: mini.id },
-        props: { mini, previous: minis[index - 1], next: minis[index + 1] },
-    }));
+    return minis.flatMap((mini, index) => (mini.data.opens ? [] : [{ params: { slug: mini.id }, props: { mini, previous: minis[index - 1], next: minis[index + 1] } }]));
 }) satisfies GetStaticPaths;
 
 interface Props {
@@ -53,8 +51,8 @@ const { Content } = await render(mini);
 
         <PrevNext
             label="More minis"
-            previous={previous && { href: `/minis/${previous.id}/`, note: "previous", title: previous.data.name }}
-            next={next ? { href: `/minis/${next.id}/`, note: "next", title: next.data.name } : { href: "/minis/", note: "back to the list", title: "all minis" }}
+            previous={previous && { href: miniPage(previous), note: "previous", title: previous.data.name }}
+            next={next ? { href: miniPage(next), note: "next", title: next.data.name } : { href: "/minis/", note: "back to the list", title: "all minis" }}
         />
     </article>
 </Opened>

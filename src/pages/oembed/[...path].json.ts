@@ -3,7 +3,7 @@
 
 import type { APIRoute, GetStaticPaths } from "astro";
 import { site } from "../../data/site";
-import { getMinis } from "../../lib/minis";
+import { getMinis, miniPage } from "../../lib/minis";
 import { getPosts } from "../../lib/posts";
 import { getProjects, projectPage } from "../../lib/projects";
 import { miniFacts, postFacts, projectShare, type Fact } from "../../lib/share";
@@ -14,7 +14,7 @@ export const getStaticPaths = (async () => {
         page("site", []),
         ...(await getPosts()).map((post) => page(`blog/${post.id}`, postFacts(post))),
         ...(await getProjects()).map((project) => page(projectPage(project).replace(/^\/|\/$/g, ""), projectShare(project))),
-        ...(await getMinis()).map((mini) => page(`minis/${mini.id}`, miniFacts(mini))),
+        ...(await getMinis()).map((mini) => page(miniPage(mini).replace(/^\/|\/$/g, ""), miniFacts(mini))),
     ];
 }) satisfies GetStaticPaths;
 

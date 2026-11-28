@@ -48,6 +48,8 @@ const ortFiles = {
 export default defineConfig({
     site: "https://bybrooklyn.dev",
     trailingSlash: "always",
+    // Sand left the minis for a page of its own on 28 November 2026; links to its old page still arrive
+    redirects: { "/minis/sand/": "/sand/" },
     // Pictures are made by the site's own service: Astro's, with AVIF written progressive where this machine can (src/lib/progressive-image.ts).
     image: { service: { entrypoint: fileURLToPath(new URL("./src/lib/progressive-image.ts", import.meta.url)) } },
     build: {

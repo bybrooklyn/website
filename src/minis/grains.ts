@@ -206,10 +206,14 @@ export function fillOf(material: Pick<Material, "kind" | "striped" | "light">, s
  * The world the page makes: far larger than the stage, which is a view onto it that is moved and
  * zoomed. Smaller where the stage is a phone's, which holds less and shows less of it at once.
  */
-export const WORLD = { wide: { columns: 2400, rows: 1200 }, narrow: { columns: 1200, rows: 900 } };
+/** The smallest and largest a world is made on a side, in cells. */
+export const WORLD = { least: 160, most: 4096 };
 
-/** The world for a stage `wide` CSS pixels across. */
-export const worldSize = (wide: number): { columns: number; rows: number } => (wide >= 600 ? WORLD.wide : WORLD.narrow);
+/** The world for a stage `wide` by `high` cells: the size of the stage itself, its floor the stage's foot, as the owner chose on 27 November 2026. */
+export const worldSize = (wide: number, high: number): { columns: number; rows: number } => {
+    const side = (cells: number) => Math.min(WORLD.most, Math.max(WORLD.least, Math.floor(cells)));
+    return { columns: side(wide), rows: side(high) };
+};
 
 /** A view onto a world: the cell at the middle of the canvas (a part of a cell counts), and how many of the canvas's own pixels a cell is drawn. */
 export interface View {

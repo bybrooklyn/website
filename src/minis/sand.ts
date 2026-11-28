@@ -1,8 +1,7 @@
 // The sand mini: a box of every material in the engine's table, poured with the pointer or a finger
-// into a world far larger than the stage. The stage is a view onto it: the mouse's other buttons, two
-// fingers and the arrow keys move it, and Control with the wheel, a pinch, and the plus and minus keys
-// bring it nearer and farther, down to the whole world at once; a word grows the stage to fill the
-// window and brings it back. The engine is the Rust crate in sand/, built to WebAssembly (grains.ts).
+// into a world the size of its stage, which on Sand's own page (/sand/) is the window. The stage is a
+// view onto it: the mouse's other buttons, two fingers and the arrow keys move it, and Control with the
+// wheel, a pinch, and the plus and minus keys bring it nearer and farther, down to the whole world at once. The engine is the Rust crate in sand/, built to WebAssembly (grains.ts).
 // It and the grid that draws its cells (src/mote/cells.ts) are the mini's core (sand-core.ts), which
 // this scene runs in a worker, on a canvas handed over to it, and tells what to do by messages: so a
 // step that takes long, and the sending of cells to the graphics card, hold up nothing else on the
@@ -34,8 +33,6 @@ const STOPPED = 0.2;
 const SAID = 2500;
 /** How fast the arrow keys move the view, in CSS pixels a second; how long a change of zoom takes, in seconds; and how far the wheel turns, with Control, for one stop of it, in pixels. */
 const MOVES = { speed: 720, glide: 0.18, notch: 60 };
-/** How long the stage takes to grow to fill the window and to come back, in milliseconds. */
-const GROWS = 260;
 /** How the brush draws: freely, a straight line, a box, or a closed space filled. */
 const SHAPES = ["free", "line", "box", "fill"] as const;
 /** The most cells a fill takes, past which a space is not closed. */
@@ -49,7 +46,7 @@ const KIND_GROUPS: [string, Material["kind"][]][] = [
     ["fire and energy", ["fire", "bolt"]],
 ];
 /** The column's groups that fold away behind their words, in the order their words stand on their line. */
-const FOLDS = ["world", "view", "forces", "share"] as const;
+const FOLDS = ["world", "view", "forces", "share", "about"] as const;
 /** Which way things fall, for each quarter the world has been turned; and how many steps a shake lasts and how far it throws a grain. */
 const FALLS = ["down", "left", "up", "right"] as const;
 const SHAKE = { steps: 20, by: 3 };
@@ -171,8 +168,6 @@ export default function sand(m: Mote): Scene {
         if (of?.kind === "powder" || of?.kind === "liquid") beds.pour.feed(0.22, of.name === "lava" ? SOUND.lava : of.kind === "liquid" ? SOUND.liquid : SOUND.powder);
     };
     /** The stage fills the window, and what keeps its place in the page meanwhile. */
-    let filled = false;
-    let holder: HTMLElement | undefined;
     let render = () => {};
     /** Says in the column what the view can still do. */
     let seen = () => {};
@@ -422,13 +417,10 @@ export default function sand(m: Mote): Scene {
             if (held) holding(false);
             m.wake();
         };
-        // the view: nearer, farther, all of the world at once, and the stage grown to fill the window
+        // the view: nearer, farther, and all of the world at once (the page is the window already)
         const nearer = el("button", { type: "button", class: "quiet", textContent: "zoom in", title: "zoom in (+, or Control and the wheel)", onclick: () => zoomBy(1) });
         const farther = el("button", { type: "button", class: "quiet", textContent: "zoom out", title: "zoom out (-, or Control and the wheel)", onclick: () => zoomBy(-1) });
         const all = el("button", { type: "button", class: "quiet", textContent: "see it all", title: "see it all (Home)", onclick: seeAll });
-        const grow = el("button", { type: "button", class: "quiet sand-link", textContent: "fill the window", onclick: () => setFilled(!filled) });
-        // it keeps the room of the longer of its two words, so nothing under it moves when it changes
-        grow.dataset.widest = "back to the page";
         seen = () => {
             const size = frame();
             if (!size) return;
@@ -439,7 +431,6 @@ export default function sand(m: Mote): Scene {
                 button.inert = !can;
                 button.classList.toggle("faint", !can);
             }
-            grow.textContent = filled ? "back to the page" : "fill the window";
         };
         // which way things fall, turned a quarter at each press, and a shake
         const falls = el("button", {
@@ -604,15 +595,20 @@ export default function sand(m: Mote): Scene {
         // world, view, forces and share fold away behind their words, all on one line, so that the column fits
         // beside the stage at a laptop's size; each opens under the line, growing from the word pressed, and
         // which are open is kept for the next visit
+        // the words about Sand, laid in its page for the column (none in a list, where the card says them)
+        const about = host.ownerDocument.querySelector<HTMLElement>("[data-sand-about]") ?? undefined;
+        if (about) about.hidden = false;
         const inside: Record<(typeof FOLDS)[number], Node[]> = {
             world: [el("div", { class: "sand-controls sand-across" }, pause, once, empty, undone, redone), el("div", { class: "sand-controls sand-across" }, slowed, sound!.button)],
-            view: [el("div", { class: "sand-controls sand-across" }, nearer, farther, all), grow],
+            view: [el("div", { class: "sand-controls sand-across" }, nearer, farther, all)],
             forces: [el("div", { class: "sand-controls sand-across" }, falls, shake), el("div", { class: "sand-controls sand-across" }, wind, calmed)],
             share: [share, opener],
+            // the words about Sand, which its page holds for the column to show
+            about: about ? [about] : [],
         };
         const opened = new Set(m.recall<string[]>("sand-folds", []).filter((name) => (FOLDS as readonly string[]).includes(name)));
         const words = el("div", { class: "sand-folds" });
-        const blocks = FOLDS.map((name) => {
+        const blocks = FOLDS.filter((name) => inside[name].length > 0).map((name) => {
             const block = el("div", { class: "sand-opening walker-opening fold", id: `sand-${name}` }, el("div", { class: "walker-opening-inside" }, ...inside[name]));
             const word = el("button", { type: "button", class: "sand-fold", textContent: name });
             word.setAttribute("aria-controls", block.id);
@@ -697,11 +693,6 @@ export default function sand(m: Mote): Scene {
                 event.preventDefault();
                 return;
             }
-            if (event.key === "Escape" && filled) {
-                setFilled(false);
-                event.preventDefault();
-                return;
-            }
             const action = keyAction(event.key, on);
             if (!action) return;
             if (action === "larger" || action === "smaller") resize(action === "larger" ? 1 : -1);
@@ -736,34 +727,6 @@ export default function sand(m: Mote): Scene {
     );
     m.canvas.addEventListener("pointerleave", () => m.wake(), { signal });
 
-    /** Grows the stage to fill the window, from where it is, or brings it back to its place in the page. */
-    const setFilled = (on: boolean) => {
-        if (on === filled || m.preview) return;
-        const box = (rect: DOMRect) => ({ top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px`, right: "auto", bottom: "auto" });
-        const from = host.getBoundingClientRect();
-        filled = on;
-        seen();
-        if (on) {
-            // its place in the page is kept by an empty box of its size, so the page under it does not move
-            holder = el("div", { class: "mini-stage mote sand-place" });
-            holder.dataset.mini = "sand";
-            holder.setAttribute("aria-hidden", "true");
-            holder.style.height = `${from.height}px`;
-            host.before(holder);
-            host.classList.add("filled");
-            if (!calm()) host.animate([box(from), box(host.getBoundingClientRect())], { duration: GROWS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-            return;
-        }
-        const back = () => {
-            host.classList.remove("filled");
-            holder?.remove();
-            holder = undefined;
-        };
-        if (calm() || !holder) return back();
-        const going = host.animate([box(from), box(holder.getBoundingClientRect())], { duration: GROWS, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-        going.onfinish = going.oncancel = back;
-    };
-
     /** Done once the first world is made. */
     let made = () => {};
     const loaded = new Promise<void>((resolve) => (made = resolve));
@@ -778,7 +741,7 @@ export default function sand(m: Mote): Scene {
                 if (asked) return open(asked);
                 linked = false;
                 // a preview in a list is no larger than it is shown; the page's own world is far larger than its stage
-                const { columns, rows } = m.preview ? { columns: Math.max(1, Math.floor(m.canvas.width / base())), rows: Math.max(1, Math.floor(m.canvas.height / base())) } : worldSize(m.width);
+                const { columns, rows } = m.preview ? { columns: Math.max(1, Math.floor(m.canvas.width / base())), rows: Math.max(1, Math.floor(m.canvas.height / base())) } : worldSize(m.canvas.width / base(), m.canvas.height / base());
                 begin(columns, rows);
             });
         } else if (message.t === "made") {
@@ -1119,7 +1082,6 @@ export default function sand(m: Mote): Scene {
             timers.clear();
             cancelAnswers();
             sound?.dispose();
-            holder?.remove();
             post({ t: "end" });
             worker?.terminate();
             under.remove();

@@ -5,7 +5,7 @@ import Picture from "../components/Picture.astro";
 import PostRow from "../components/PostRow.astro";
 import Base from "../layouts/Base.astro";
 import { site } from "../data/site";
-import { getMinis } from "../lib/minis";
+import { getMinis, miniPage } from "../lib/minis";
 import { getPosts } from "../lib/posts";
 import { getProjects, projectPage } from "../lib/projects";
 import { sharePicture } from "../lib/share";
@@ -72,7 +72,7 @@ const working = site.working.flatMap((id) => {
                 <ul class="thing-list">
                     {minis.map((mini) => (
                         <li>
-                            <a href={`/minis/${mini.id}/`}>
+                            <a href={miniPage(mini)}>
                                 {sharePicture(`mini-${mini.id}`) && <Picture src={sharePicture(`mini-${mini.id}`)!} alt="" width={320} />}
                                 <div>
                                     <h3>{mini.data.name}</h3>

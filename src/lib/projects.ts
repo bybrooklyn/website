@@ -2,6 +2,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import facts from "../data/project-facts.json";
 import { visible } from "./drafts";
+import { getMinis } from "./minis";
 
 export type Project = CollectionEntry<"projects">;
 
@@ -25,7 +26,8 @@ export const projectPage = (project: Project): string => project.data.opens ?? `
 
 /** The pages that projects open, which are opened pages like a project's own. */
 export async function openedPages(): Promise<string[]> {
-    return (await getProjects()).flatMap((project) => (project.data.opens ? [project.data.opens] : []));
+    const minis = (await getMinis()).flatMap((mini) => (mini.data.opens ? [mini.data.opens] : []));
+    return [...(await getProjects()).flatMap((project) => (project.data.opens ? [project.data.opens] : [])), ...minis];
 }
 
 /** What `bun run projects` last read from GitHub, if anything. */

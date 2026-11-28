@@ -1,0 +1,33 @@
+---
+// /sand/: Sand, on a page of its own (src/minis/sand.ts). The world fills the window below the site's
+// strip and trail, square at its edges, its floor along the foot of the window, and the column of
+// materials and controls on its right. The words about it (src/content/minis/sand.mdx, which says
+// `opens: /sand/`) are laid here unseen, and the column shows them in its "about" fold.
+import "../styles/content";
+import "../styles/blog.css";
+import "../styles/minis.css";
+import { getEntry, render } from "astro:content";
+import Opened from "../layouts/Opened.astro";
+import { site } from "../data/site";
+import { miniFacts, sharePicture } from "../lib/share";
+
+const mini = (await getEntry("minis", "sand"))!;
+const { name, summary, controls } = mini.data;
+const { Content } = await render(mini);
+const feedback = `mailto:${site.email}?subject=${encodeURIComponent(`feedback: ${name}`)}`;
+---
+
+<Opened title={name} description={summary} image={sharePicture("mini-sand")} imageAlt={`${name}, running.`} facts={miniFacts(mini)} back={{ href: "/minis/", label: "minis" }}>
+    <h1 class="unseen">{name}</h1>
+    <div class="mote mini-stage with-panel sand-app" data-mini="sand"></div>
+    <div class="sand-about prose" data-sand-about hidden>
+        <p>{summary}</p>
+        <p>{controls}</p>
+        <Content />
+        <p class="note">Runs on <a href="/projects/mote/">Mote</a> · <a href={feedback}>send feedback</a></p>
+    </div>
+</Opened>
+
+<script>
+    import "../scripts/mini";
+</script>

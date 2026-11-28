@@ -2085,3 +2085,78 @@
         border-top: 0.0625rem solid var(--rule);
     }
 }
+
+/* Sand on a page of its own (/sand/): the panel beside the site's strip holds only the trail and the
+   world, which fills the rest of the window edge to edge, square, with the column on its right. Nothing
+   on the page scrolls but the column. */
+body.opened:has(.sand-app) .opened-panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0;
+}
+
+body.opened:has(.sand-app) .opened-panel main {
+    flex: 1;
+    min-height: 0;
+    padding: calc(var(--line) * 0.6) 0 0;
+    display: flex;
+}
+
+.mini-stage.sand-app[data-mini="sand"] {
+    flex: 1;
+    width: auto;
+    min-height: 0;
+    height: 100%;
+    margin: 0;
+    border: 0;
+    border-top: 0.0625rem solid var(--rule);
+    border-radius: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    background: var(--ground);
+}
+
+.mini-stage.sand-app[data-mini="sand"] > canvas,
+.mini-stage.sand-app[data-mini="sand"] > canvas.mote-gl {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+}
+
+.mini-stage.sand-app[data-mini="sand"] > .mote-panel.sand-side {
+    max-height: none;
+    min-height: 0;
+    overflow-y: auto;
+    background: var(--surface);
+}
+
+/* the words about Sand, in the column's "about" fold */
+.mote-panel .sand-about {
+    grid-column: 1 / -1;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.mote-panel .sand-about p {
+    margin: 0 0 0.6rem;
+}
+
+/* On a phone the world takes most of the screen and the column scrolls under it. */
+@media (max-width: 46rem) {
+    body.opened:has(.sand-app) .opened-panel main {
+        overflow-y: auto;
+        display: block;
+    }
+
+    .mini-stage.sand-app[data-mini="sand"] {
+        height: auto;
+        grid-template-rows: auto auto;
+    }
+
+    .mini-stage.sand-app[data-mini="sand"] > canvas,
+    .mini-stage.sand-app[data-mini="sand"] > canvas.mote-gl {
+        height: 72svh;
+    }
+}

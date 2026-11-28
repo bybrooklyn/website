@@ -4,7 +4,7 @@ import "../../styles/blog.css";
 import "../../styles/minis.css";
 import logo from "../../assets/projects/mote/logo.svg";
 import Base from "../../layouts/Base.astro";
-import { getMinis } from "../../lib/minis";
+import { getMinis, miniPage } from "../../lib/minis";
 
 const minis = await getMinis();
 ---
@@ -20,7 +20,7 @@ const minis = await getMinis();
         {
             minis.map((mini) => (
                 <li>
-                    <a href={`/minis/${mini.id}/`}>
+                    <a href={miniPage(mini)}>
                         {/* The mini itself, small, run while it is the one pointed at and otherwise held still. It cannot be touched here: the whole card is the link. */}
                         <div class="mote mini-preview" data-mini={mini.id} data-preview data-still aria-hidden="true" />
                         <div class="mini-about">
