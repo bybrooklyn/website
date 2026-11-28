@@ -2047,3 +2047,15 @@ cracks along the edges of plates about nine cells across; lava that is falling o
 and fresh lava at its full heat none. The crust goes by depth, not heat: a pool stays at 230 to 240
 for half a minute (measured), so a crust by heat would not show until it set. The grid is drawn every
 frame while there is lava, as for oil.
+
+## Fire drawn quickly, 28 November
+
+A quick stroke of fire through the air was a solid bright bar that hung where it was laid and burned
+out from below, its flames pointing down: every cell was laid at the same heat, a body of fire could
+rise only from its top row, and the top ran ahead while the foot straggled. Now fire is laid ragged
+and unevenly hot (with a brush wider than a cell or two a third of it is left out; columns two cells
+wide are up to 63 hotter than one another; the lower edge of the stroke is hotter than the upper), a
+flame may rise up through one cooler than itself by 12 (`FLAME_THROUGH`), and a flame above 130
+(`FLAME_SLOW`, before 205) rises up to three cells a step, so the tips of a body of fire climb about
+twice as fast. On the page a stroke through the air breaks at once into upright tongues that climb and
+go to smoke. `flicker` is no longer inlined, which kept the engine under its 128 KiB.

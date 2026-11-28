@@ -50,6 +50,10 @@ pub const BLOWN: i32 = 100;
 const SPEED_MOST: u32 = 15;
 /// How hot a flame must be to leap clear as a spark, and how seldom it does: once in this many steps.
 const SPARK_FROM: u8 = 150;
+/// Below this heat a flame rises a cell a step at most (`flicker`).
+const FLAME_SLOW: u8 = 130;
+/// How much hotter than a flame above it a flame must be to rise up through it (`flicker`).
+const FLAME_THROUGH: u8 = 12;
 const SPARK_ONE_IN: u32 = 96;
 /// How fast a liquid must land to splash: a cell of it bounces up, as high as it was fast, and to a side.
 const SPLASH_FROM: u32 = 5;
@@ -989,7 +993,7 @@ impl World {
     /// `fall` cells in a step, by chance, so a body of flames is drawn out into tongues; to a side now
     /// and then when it cannot rise. A hot flame now and then leaps clear as a spark, a few cells up
     /// and to a side. It is always reached again next step: it is cooling.
-    #[inline(always)]
+    #[inline(never)]
     fn flicker(&mut self, at: usize, x: i32, y: i32, cell: u32, p: Props) {
         let s = self.stride;
         let roll = chance(self.seed ^ 0xf1a3e, self.steps, at);
@@ -1004,10 +1008,14 @@ impl World {
                 }
             }
         }
+        // into open air, or up through a flame cooler than itself by `FLAME_THROUGH`: so in a body of
+        // fire the hottest jet up through the rest as tongues, and do not wait for the top to clear
+        let heat = temperature(cell);
+        let into = |c: u32| self.rises_into(p.density, c) || (material(c) == FIRE && clock_of(c) != self.clock && temperature(c).saturating_add(FLAME_THROUGH) < heat);
         let up = |side: isize| {
             let to = (at - s).wrapping_add_signed(side);
             // not between two cells that touch only at their corners
-            self.rises_into(p.density, self.cell_at(to)) && (side == 0 || self.rises_into(p.density, self.cell_at(at.wrapping_add_signed(side))))
+            into(self.cell_at(to)) && (side == 0 || into(self.cell_at(at.wrapping_add_signed(side))))
         };
         // a flame leans with the wind: as often as the wind is strong it goes up to that side
         let (right, _) = self.wind(x, y);
@@ -1025,10 +1033,11 @@ impl World {
             None
         };
         if let Some(side) = goes {
-            // on up through open air, as far as this step's chance takes it
-            let reach = 1 + (roll >> 12) as usize % p.fall as usize;
+            // on up through open air, as far as this step's chance takes it, and no more than a cell
+            // a step once it has cooled: hot fire rises faster, so a flame narrows to its tip
+            let reach = if temperature(cell) < FLAME_SLOW { 1 } else { 1 + (roll >> 12) as usize % p.fall as usize };
             let (mut to, mut risen) = ((at - s).wrapping_add_signed(side), 1);
-            while risen < reach && material(self.cell_at(to - s)) == EMPTY {
+            while risen < reach && into(self.cell_at(to - s)) {
                 to -= s;
                 risen += 1;
             }
@@ -1935,7 +1944,23 @@ impl World {
                     Kind::Powder => 3 + (roll >> 20) % 3,
                     _ => 0,
                 };
-                self.cells[at] = of as u32 | shade << 8 | (MATERIALS[of as usize].made as u32) << 16 | speed << 28;
+                let mut heat = MATERIALS[of as usize].made as i32;
+                if of == FIRE {
+                    // Fire laid in the air is laid ragged and unevenly hot: a third of it left out, some
+                    // columns hotter than others, and its lower edge hotter than its upper. Hot fire rises
+                    // faster, and up through cooler fire (`flicker`), so a stroke drawn quickly jets up as
+                    // tongues narrowing to their tips, the hottest the tallest. Laid all at one heat, it
+                    // was a bar that could rise only from its top, which ran ahead while its foot
+                    // straggled, so every flame hung from it point down.
+                    if radius > 1 && (roll >> 12) % 3 == 0 {
+                        continue;
+                    }
+                    let column = chance(self.seed ^ 0xf17e, self.strokes / 4, x as usize / 2) & 63;
+                    let low = if radius > 0 { (oy / reach).clamp(-1.0, 1.0) } else { 0.0 };
+                    heat += column as i32 - 30 + (low * 22.0) as i32 - ((roll >> 20) & 15) as i32;
+                    heat = heat.clamp(150, 255);
+                }
+                self.cells[at] = of as u32 | shade << 8 | (heat as u32) << 16 | speed << 28;
                 painted = true;
             }
         }
