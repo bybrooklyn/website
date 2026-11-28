@@ -25,7 +25,6 @@ export interface Engine {
     gust(): number;
     heard(kind: number): number;
     set_levelling(on: number): void;
-    set_flow(on: number): void;
     set_slow(parts: number): void;
     part(): number;
     rewritten(fresh: number): void;

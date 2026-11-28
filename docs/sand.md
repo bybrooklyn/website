@@ -2068,3 +2068,11 @@ of dots that jittered as it fell. Held still, it now lays two in three of its ce
 leaves at a speed of its own, as sand does: no block, and a stream like sand's, its stripes still
 side by side. A ribbon drawn along a line still leaves all at one speed, so it falls whole with its
 stripes in order; that is why it falls as hatched rows, each piece of the stroke falling together.
+
+## sand:box's liquids taken out, 28 November
+
+The rule that moved liquids as sand:box's do (`flows` and its helpers, `World::flow`, `set_flow`,
+`?flow=1`, the film's `SAND_FLOW`) is gone. On the page it piled a pour into a pillar where the
+levelling pass, now run every step, pours it flat; the owner asked that liquids simply be made better.
+It freed about 7 KiB: `sand.wasm` is 119.6 KiB and the build without SIMD 121.0 KiB, both under
+128 again, which is the limit for both once more. The fingerprint is unchanged: the switch was off.
