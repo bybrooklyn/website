@@ -2088,3 +2088,14 @@ between 160 and 4096 a side (`worldSize`), its floor along the foot of the windo
 words that stood above and below the old stage are in an "about" fold in the column. The minis keep
 Sand's card and its live preview, which link to `/sand/` (minis now take `opens`, as projects do), the
 old address is sent on to the new, and `/sand/` is an opened page like a project's.
+
+## The swatches alive, 28 November
+
+Each material's square in the column is now a small live window of it (`src/minis/swatches.ts`), as the
+owner chose (live, with no names; a name is said on pointing, as before): sand and the other powders
+trickle into a heap, liquids pour and pool, the solids stand as blocks, fire burns a piece of wood,
+gases rise, the cloud rains, lightning strikes a pool, and pride sand pours the flag chosen. One small
+engine of its own on the page's thread holds every window side by side, 18 by 18 cells each, walled
+apart by glass, steps 30 times a second only while the column is in sight and the page is seen, and
+starts each window over every 8 seconds, the windows staggered. Each is drawn a pixel a cell in the
+engine's colors. With reduced motion asked for, the squares stay still as they were.

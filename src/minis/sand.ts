@@ -19,6 +19,7 @@ import { sounds } from "../mote/sound";
 import { el, type Hand, type Mote, type Scene } from "../mote/stage";
 import { copyText } from "../scripts/copy";
 import { FLAGS, place as stripesOf } from "./flags";
+import { liveSwatches } from "./swatches";
 import { brushCells, CELL, fillOf, flagSize, inRow, keptView, keyAction, KEYS, nextStop, STEPS_PER_SECOND, swatchColor, viewWith, worldAt, worldSize, zoomStops, type Frame, type Material, type View } from "./grains";
 import { core, type FromCore, type Stats, type ToCore } from "./sand-core";
 import { LINK_MOST, MOST_TEXT, pack, unpack, type Opened } from "./worlds";
@@ -343,7 +344,8 @@ export default function sand(m: Mote): Scene {
             flags.inert = !opening;
         };
         render = () => {
-            for (const one of swatches) if (one.material?.striped) paint(one.canvas, one.material);
+            // still swatches (reduced motion) are drawn again in the chosen flag; live ones pour it
+            if (calm()) for (const one of swatches) if (one.material?.striped) paint(one.canvas, one.material);
             flagButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(index === flag)));
             ways.forEach((button, index) => {
                 const on = (index === 1) === whole;
@@ -642,6 +644,8 @@ export default function sand(m: Mote): Scene {
         // the swatches are drawn once they have their size
         requestAnimationFrame(() => {
             for (const one of swatches) paint(one.canvas, one.material);
+            // and then alive, each a small window onto its material (swatches.ts); erase stays as it is
+            if (palette) void liveSwatches(swatches.filter((one) => one.material), palette, offered, () => stripesOf(flag), stop.signal);
             flagButtons.forEach((button, index) => {
                 const picture = button.firstElementChild as HTMLCanvasElement;
                 const scale = Math.min(window.devicePixelRatio || 1, 3);
