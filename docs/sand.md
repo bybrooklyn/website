@@ -2013,3 +2013,12 @@ when slowed, and the worker pours the brush and shakes only when a whole step be
 pours the same per step of the world. With slow off nothing changes (the fingerprint is the same). On
 the page a falling grain moves in every frame. Also from the owner this morning, to do: fire drawn
 quickly should look better, and a poured flag has a small perfect part and looks jittery.
+
+## Oil's look, 28 November
+
+Oil was one flat purple slab with a ruled line where it lay on water. It is now drawn with a sheen
+(`DRAW_SHEEN`, 64, and depth as water has): a rainbow film along its top and where it lies on another
+liquid, a slow swirl of the same rainbow through its body, both moving with time, and the line where
+it meets water drawn as a slow wave reaching up to three cells down into the water. The grid is drawn
+every frame while there is any oil (`living`, looked for twice a second), so the sheen moves while
+the world is still; with none, it is drawn only when something changes, as before.

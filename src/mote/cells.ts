@@ -89,6 +89,9 @@ export const FADE = 32;
 /** The speed at which spray is as pale as it gets, and how far toward white that is. */
 const FOAM = { speed: 9, pale: 0.55 };
 
+/** Oil's sheen: how strongly the swirl shows through its body, the film along its top, and the film where it lies on another liquid, against the top's. */
+const SHEEN = { body: 0.45, edge: 0.7, under: 0.8 };
+
 /** How many cells below its surface a deep cell darkens through, and how much lighter its top cell is drawn. */
 const DEPTH = { cells: 12, top: 1.3, step: 0.03 };
 
@@ -188,6 +191,11 @@ export interface Cells {
      * grid is not sent across the whole of it.
      */
     send(bytes: Uint8Array, stride: number, border: number, from: number, to: number, left?: number, right?: number): void;
+    /**
+     * Whether the grid is drawn every frame even when nothing changed, for cells drawn as moving on
+     * their own (`SHEEN`): off at first.
+     */
+    living: boolean;
     /** Lets go of what is held on the graphics card. */
     dispose(): void;
 }
@@ -339,6 +347,7 @@ uniform ivec2 size;
 uniform int turn;
 uniform vec2 grid;
 uniform float glow;
+uniform float time;
 out vec4 color;
 // Where a cell seen at column and row \`seen\`, counted from the top left, is kept: \`keptCell\`.
 ivec2 kept(ivec2 seen) {
@@ -349,11 +358,55 @@ ivec2 kept(ivec2 seen) {
 }
 // How many of the cells drawn into this pixel give light themselves (and are not soft), counted by \`shade\`.
 float giving = 0.0;
+// The colors of a film of oil: a rainbow that runs with \`phase\`.
+vec3 film(float phase) {
+    return 0.5 + 0.5 * cos(6.2832 * (phase + vec3(0.0, 0.33, 0.67)));
+}
+// How many cells down into a liquid under it the bottom of a sheen is drawn, at column \`x\`: a slow
+// wave from 0 to 3, so where oil meets water is not a ruled line.
+float wobble(float x) {
+    return 1.5 + 1.5 * sin(x * 0.13 + time * 0.9) * sin(x * 0.041 - time * 0.5 + 1.3);
+}
+// A cell drawn with a sheen (oil): a slow swirl of rainbow through its body, and a bright running film
+// along its top and where it lies on another liquid.
+vec3 sheen(vec3 rgb, uvec4 raw, ivec2 at, bool edges) {
+    ivec2 last = textureSize(cells, 0) - 1;
+    float x = float(at.x), y = float(at.y);
+    uint above = texelFetch(cells, clamp(at - ivec2(0, 1), ivec2(0), last), 0).r;
+    uint below = texelFetch(cells, clamp(at + ivec2(0, 1), ivec2(0), last), 0).r;
+    float swirl = sin(x * 0.09 + sin(y * 0.13 + time * 0.4) * 2.0 + time * 0.25) * sin(y * 0.11 - x * 0.03 + time * 0.3);
+    vec3 body = film(x * 0.012 + y * 0.02 + swirl * 0.35 + time * 0.05);
+    rgb = mix(rgb, rgb * 0.55 + body * 0.35, ${SHEEN.body.toFixed(2)} * smoothstep(0.1, 0.9, swirl * 0.5 + 0.5));
+    float edge = 0.0;
+    if (above != raw.r) edge = 1.0;
+    else if (below != raw.r && below != 0u && wobble(x) < 1.0) edge = ${SHEEN.under.toFixed(2)};
+    if (edges && edge > 0.0) {
+        vec3 shine = film(x * 0.03 + sin(x * 0.05 + time * 0.7) * 0.25 + time * 0.12 + float(raw.g) / 900.0);
+        rgb = mix(rgb, shine, edge * ${SHEEN.edge.toFixed(2)});
+    }
+    return rgb;
+}
 // A cell as it is drawn itself, its color times its opacity: \`depth\` is how many cells above a deep one are looked at.
 vec4 shade(ivec2 at, int depth) {
     uint mode;
     uvec4 raw = texelFetch(cells, at, 0);
     vec4 cell = colorOf(raw, mode);
+    // a deep liquid just under a sheen is drawn as the sheen as far down as the wave reaches
+    if ((mode & 8u) != 0u && (mode & 64u) == 0u && at.y > 0) {
+        float w = wobble(float(at.x));
+        for (int k = 1; k <= 3; k++) {
+            if (float(k) > w + 1.0 || at.y - k < 0) break;
+            uvec4 up = texelFetch(cells, ivec2(at.x, at.y - k), 0);
+            if (up.r == raw.r) continue;
+            uint upMode;
+            vec4 upCell = colorOf(up, upMode);
+            if ((upMode & 64u) == 0u || float(k) > w) break;
+            // the lowest of them carries the film where the two meet
+            vec3 rgb = sheen(upCell.rgb, up, at, false);
+            if (float(k) + 1.0 > w) rgb = mix(rgb, film(float(at.x) * 0.03 + sin(float(at.x) * 0.05 + time * 0.7) * 0.25 + time * 0.12), ${SHEEN.edge.toFixed(2)} * ${SHEEN.under.toFixed(2)});
+            return vec4(rgb * upCell.a, upCell.a);
+        }
+    }
     // a cell that gives light and is not soft (lava, embers) has a grain, darker by its second byte's
     // lowest three bits, which it carries as it flows
     if ((mode & 6u) == 2u) {
@@ -381,6 +434,7 @@ vec4 shade(ivec2 at, int depth) {
         float fast = min(float(raw.a >> 4u) / ${FOAM.speed.toFixed(1)}, 1.0);
         cell.rgb = mix(cell.rgb, vec3(0.86, 0.93, 1.0), fast * min(loose, 1.0) * ${FOAM.pale.toFixed(2)});
     }
+    if ((mode & 64u) != 0u) cell.rgb = sheen(cell.rgb, raw, at, true);
     vec4 sharp = vec4(cell.rgb * cell.a, cell.a);
     // a soft cell is fainter itself, the rest of it in the haze around it; strong enough that a wisp of
     // steam reads as light and not as a grey grain
@@ -582,10 +636,11 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
             stale = true;
         },
         send,
+        living: false,
         draw(bytes, stride, border, from, to) {
             if (!grid || !pairs || !fars) return;
             send(bytes, stride, border, from, to);
-            if (!stale) return;
+            if (!stale && !this.living) return;
             stale = false;
             g.bindVertexArray(empty);
             bind(0, grid);
@@ -655,6 +710,8 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
             g.uniform2f(drawn.at("grid"), wide * 2, high * 2);
             g.uniform1i(drawn.at("far"), 4);
             g.uniform1f(drawn.at("glow"), effects ? 1 : 0);
+            // seconds, kept small so a float holds them finely
+            g.uniform1f(drawn.at("time"), (performance.now() / 1000) % 3600);
             bind(0, grid);
             bind(1, colors);
             bind(2, pairs[0].light);

@@ -1530,6 +1530,11 @@ impl World {
                 if !self.sinks_into(p.density, there) {
                     return Some(None);
                 }
+                // a lighter liquid is not sent to the top in one go: it rises through by trading places
+                // a cell at a time (`drop`), so oil let go under water comes up as blobs
+                if props(there).kind == Kind::Liquid {
+                    return Some(None);
+                }
                 first = first.or(Some(k));
                 if material(there) != EMPTY {
                     let falls = if self.sinks_into(p.density, self.cell_at(to + s)) { 1 } else { 0 };

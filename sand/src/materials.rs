@@ -618,6 +618,9 @@ pub const DRAW_DEEP: u8 = 8;
 pub const DRAW_SPRAY: u8 = 16;
 /// Its shade is how thick it is, not how light: it is drawn fainter as its shade falls (smoke).
 pub const DRAW_FADE: u8 = 32;
+/// It is drawn with a sheen: a rainbow film along its top and where it lies on another liquid, and a
+/// slow swirl of one through it, all moving (oil).
+pub const DRAW_SHEEN: u8 = 64;
 
 /// The colors the page draws with: 256 materials of red, green, blue and opacity, then 256 of how
 /// far the shade moves red, green and blue and how the material is drawn (`DRAW_STRIPED`,
@@ -646,6 +649,7 @@ const fn palette() -> [u8; 2048] {
             (_, Kind::Gas) => DRAW_SOFT,
             // water, the one clear liquid deep enough to show it, and the one that foams
             _ if at == WATER as usize => DRAW_DEEP | DRAW_SPRAY,
+            _ if at == OIL as usize => DRAW_DEEP | DRAW_SHEEN,
             _ => 0,
         };
         at += 1;
