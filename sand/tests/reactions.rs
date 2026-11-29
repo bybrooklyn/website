@@ -307,7 +307,10 @@ fn fire_stays_bounded_water_puts_it_out_and_stone_sand_and_dirt_do_not_burn() {
         world.step();
     }
     run(&mut world, 300);
-    let after = (world.count(STONE), world.count(SAND), world.count(DIRT), world.count(WATER) + world.count(STEAM) + world.count(ICE));
+    // (the brush warms the water it is held in till it boils, and steam that rains on the dirt wets it:
+    // a cell of wet dirt is one of dirt and one of water)
+    let wet = world.count(WET_DIRT);
+    let after = (world.count(STONE), world.count(SAND), world.count(DIRT) + wet, world.count(WATER) + world.count(STEAM) + world.count(ICE) + wet);
     println!("stone, sand, dirt, water before {before:?} after {after:?}; fire left {}", world.count(FIRE));
     assert_eq!(after, before, "nothing of them burns, and the water is all still water or steam");
     assert_eq!(world.count(FIRE), 0, "and the fire is out");

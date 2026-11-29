@@ -175,6 +175,17 @@ pub const FUMES: u8 = 29;
 /// Water in the air, unseen but for a faint haze: it rises off water lying open to the sky, and high
 /// in the sky, where the air is cold, it is cloud (`World::weather`, `World::vapour`).
 pub const VAPOUR: u8 = 30;
+/// A dark powder that a flame, an ember or enough heat sets off: it goes up in a flash at once, flinging
+/// what lies round it outward and setting off the gunpowder beside it, so a trail of it burns along as a
+/// fuse (`World::blast`).
+pub const GUNPOWDER: u8 = 31;
+/// A black solid that is slow to light and, once alight, burns for a long time, very hot.
+pub const COAL: u8 = 32;
+/// Coal alight: it keeps itself very hot, gives off small flames, and burns down to ash slowly.
+pub const BURNING_COAL: u8 = 33;
+/// A heavy gas that burns: it pours and pools low as a liquid does, thin as air, and a flame, an ember,
+/// lava or lightning sets the whole of it alight in a sheet.
+pub const GAS: u8 = 34;
 
 /// The shade a material with `glow` 3 is given picks its color: a stripe's number times 4, with
 /// the lowest two bits a slight shade of its own, so stripes of 64 colors can be poured.
@@ -224,6 +235,10 @@ pub const MATERIALS: &[Material] = &[
     Material { name: "flash", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 0, made: 255, latent: 0, warms: -50, toward: 0, airy: true, glow: 1, color: [252, 252, 174, 255], vary: [0, 0, 0], paint: false },
     Material { name: "fumes", kind: Kind::Gas, density: 2, slide: 0, roll: 0, spread: 3, fall: 2, pace: 0, drift: 0, level: 0, conduct: 10, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 4, color: [160, 200, 130, 210], vary: [0, 0, 0], paint: false },
     Material { name: "vapour", kind: Kind::Gas, density: 2, slide: 0, roll: 0, spread: 3, fall: 2, pace: 0, drift: 0, level: 0, conduct: 2, made: ROOM, latent: 8, warms: 0, toward: 0, airy: true, glow: 0, color: [170, 190, 235, 0], vary: [0, 0, 0], paint: false },
+    Material { name: "gunpowder", kind: Kind::Powder, density: 120, slide: 1, roll: 0, spread: 0, fall: 12, pace: 0, drift: 0, level: 0, conduct: 12, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 0, color: [28, 34, 64, 255], vary: [26, 24, 28], paint: true },
+    Material { name: "coal", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 10, made: ROOM, latent: 0, warms: 0, toward: 0, airy: false, glow: 0, color: [20, 20, 24, 255], vary: [16, 16, 18], paint: true },
+    Material { name: "burning coal", kind: Kind::Solid, density: 255, slide: 0, roll: 0, spread: 0, fall: 0, pace: 0, drift: 0, level: 0, conduct: 30, made: 230, latent: 0, warms: 16, toward: 240, airy: false, glow: 2, color: [150, 36, 20, 255], vary: [200, 110, 40], paint: false },
+    Material { name: "gas", kind: Kind::Liquid, density: 5, slide: 0, roll: 0, spread: 12, fall: 3, pace: 0, drift: 0, level: 1, conduct: 2, made: ROOM, latent: 0, warms: 0, toward: 0, airy: true, glow: 0, color: [236, 200, 110, 44], vary: [10, 10, 10], paint: true },
 ];
 
 /// In a reaction, a neighbor of any material that lets air in (`airy`).
@@ -430,6 +445,25 @@ pub const REACTIONS: &[Reaction] = &[
     line(FLASH, ALONE, 0, 60, EMPTY, SAME, ALWAYS, Heat::Kept, 0),
     // acid's fumes fade away as smoke does
     once_faded(line(FUMES, ALONE, 0, 255, EMPTY, SAME, ALWAYS, Heat::Kept, 0)),
+    // coal is slow to light: hot enough with air beside it, by lava or lightning, by a flame now and then,
+    // and by coal alight beside it, slowly
+    line(COAL, OPEN, 150, 255, BURNING_COAL, SAME, 256, Heat::Kept, 0),
+    line(COAL, FIRE, 0, 255, BURNING_COAL, SAME, 8, Heat::Kept, 230),
+    line(COAL, LAVA, 0, 255, BURNING_COAL, SAME, 48, Heat::Kept, 230),
+    line(COAL, FLASH, 0, 255, BURNING_COAL, SAME, 512, Heat::Kept, 230),
+    line(COAL, BURNING_COAL, 0, 255, BURNING_COAL, SAME, 2, Heat::Kept, 0),
+    // coal alight is put out by water, gives off small flames, and burns down to ash slowly
+    line(BURNING_COAL, WATER, 0, 255, COAL, STEAM, 512, Heat::Shared, 0),
+    line(BURNING_COAL, EMPTY, 0, 255, SAME, FIRE, 20, Heat::Kept, 230),
+    line(BURNING_COAL, OPEN, 0, 255, ASH, SAME, 1, Heat::Kept, 0),
+    // gas burns at a touch, the flame running through the whole of it
+    line(GAS, FIRE, 0, 255, FIRE, SAME, 900, Heat::Kept, 240),
+    line(GAS, FLASH, 0, 255, FIRE, SAME, ALWAYS, Heat::Kept, 250),
+    line(GAS, EMBER, 0, 255, FIRE, SAME, 512, Heat::Kept, 240),
+    line(GAS, LAVA, 0, 255, FIRE, SAME, 512, Heat::Kept, 240),
+    line(GAS, BURNING_OIL, 0, 255, FIRE, SAME, 512, Heat::Kept, 240),
+    line(GAS, BURNING_COAL, 0, 255, FIRE, SAME, 512, Heat::Kept, 240),
+    line(GAS, ALONE, 200, 255, FIRE, SAME, ALWAYS, Heat::Kept, 240),
 ];
 
 /// The reactions of `a` beside `b` (with `b` a material), in the order they are tried.
@@ -656,6 +690,8 @@ const fn palette() -> [u8; 2048] {
             // a cloud, soft and deep: lit on top and darker the more of it lies above (`DRAW_DEEP` with
             // `DRAW_SOFT` is a cloud's alone)
             _ if at == CLOUD as usize => DRAW_SOFT | DRAW_DEEP,
+            // gas, thin as air, is drawn soft
+            _ if at == GAS as usize => DRAW_SOFT,
             (_, Kind::Gas) => DRAW_SOFT,
             // water, the one clear liquid deep enough to show it, and the one that foams
             _ if at == WATER as usize => DRAW_DEEP | DRAW_SPRAY,
@@ -705,6 +741,10 @@ mod tests {
             (FLASH, "flash"),
             (FUMES, "fumes"),
             (VAPOUR, "vapour"),
+            (GUNPOWDER, "gunpowder"),
+            (COAL, "coal"),
+            (BURNING_COAL, "burning coal"),
+            (GAS, "gas"),
         ];
         for (number, name) in named {
             assert_eq!(MATERIALS[number as usize].name, name);
@@ -897,7 +937,8 @@ mod tests {
                 // gas that rises
                 // and a cloud is drawn only as soft haze, shaded by its depth, never as grains: it is told
                 // apart from the other gases by color, and from grains and solids by being haze
-                let cloud_and_not_gas = |c: u8, d: u8| c == CLOUD && MATERIALS[d as usize].kind != Kind::Gas;
+                // (gas, poured as a liquid, is drawn as haze too)
+                let cloud_and_not_gas = |c: u8, d: u8| (c == CLOUD || c == GAS) && MATERIALS[d as usize].kind != Kind::Gas && d != GAS;
                 // and vapour is all but unseen, a faint haze
                 if a == VAPOUR || b == VAPOUR {
                     continue;

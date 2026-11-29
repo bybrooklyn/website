@@ -2160,3 +2160,29 @@ Rain is capped at 48 in 2048 a step for a cell of the underside however heavy th
 uncapped, a heavy cloud poured itself away in a few seconds and never stayed heavy long enough to strike.
 Measured: a cloud 220 wide and 40 deep strikes twice in its first 500 steps and rains for well over a
 minute. The breeze that turns (first part) is the changing wind; snow from cold clouds is the second.
+
+## Fire as chosen: the brush, gunpowder, coal and gas, 28 November
+
+The fire brush now does what People Playground's fire tool does: it lights everything that can burn
+under it, not half of what lies under it each stroke, sets off gunpowder, and warms by 40 a stroke
+whatever else it passes over (`FIRE_WARMS`), so water it is held in boils. One stroke over a beam lights
+all of the beam (324 of 324 cells in the test). Fire already spread by heat: burning wood keeps itself
+at 200, wood conducts, and wood beside air catches at 90.
+
+Three things that burn, added at the end of the table (31 to 34), with keys R, V and Z:
+- Gunpowder (R), a powder, black-blue: a flame, an ember, lava, burning oil or coal, lightning or its
+  flash, or a heat of 150 sets it off (`sparked`), and it goes up at once (`blast`): a flash where it
+  was, fire in half the air within 5 cells, everything within that heated (80 to 255 by nearness), and
+  grains and liquids flung out along the line from it, through what is heaped there and on through the
+  air, up to 15 cells. Gunpowder within the blast is left for the flash to reach a step later, so a
+  trail burns along as a fuse (a tenth of a 161-cell trail left after a second) rather than all at once.
+- Coal (V), black: slow to light (150 beside air, by a flame 8 in 1024 a step, lava, lightning), then
+  burning coal keeps itself at 240, gives off small flames, and burns to ash at 1 in 1024 a step where
+  air reaches it, so a heap burns for minutes; water puts it out.
+- Gas (Z), amber and faint: poured, it is a liquid as thin as air (density 5) that pools low and floats on
+  water, drawn soft. A flame, an ember, lava, burning oil or coal, lightning, or 200 of heat sets it
+  alight, and the flame runs through the whole pool at once.
+Their colors were picked to pass the test that every two materials differ; the dark ones are crowded
+(wet dirt, rock, stone), and gas, drawn as haze, is not compared with grains and solids, as cloud is not.
+On the page: one stroke lights a whole beam, the coal catches and glows, a gunpowder trail burns along
+toward a heap of sand, and a cup of gas goes up in a sheet of flame and is gone in a few seconds.

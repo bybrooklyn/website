@@ -94,6 +94,11 @@ const STORM: u32 = 16;
 const STRIKE: u32 = 0x7fff;
 /// At or below this heat a cloud lets fall snow rather than rain (`billow`).
 const SNOW_FROM: u8 = 20;
+/// How hot gunpowder must be to go up by heat alone, and how far round it its blast reaches (`blast`).
+const SET_OFF: u8 = 150;
+const BLAST: i32 = 5;
+/// How much a stroke of the fire brush warms what it passes over and cannot light (`pour`).
+const FIRE_WARMS: u8 = 40;
 /// One cell of the world in this many is looked at each step for water to go up off it (`weather`).
 const EVAPORATE: u32 = 768;
 /// How much colder the air is at the top of the sky than at the floor (`lapse`).
@@ -746,6 +751,10 @@ impl World {
             return;
         }
         let cell = self.cell_at(at);
+        if material(cell) == crate::materials::GUNPOWDER && self.sparked(at, cell) {
+            self.blast(at, x, y);
+            return;
+        }
         match p.kind {
             Kind::Powder | Kind::Liquid => self.fall(at, x, y, cell, p),
             Kind::Gas => self.rise(at, x, y, p),
@@ -1626,6 +1635,72 @@ impl World {
         if ((self.steps / BREEZE) + (y / 48) as u64 + (self.seed & 1)).is_multiple_of(2) { 1 } else { -1 }
     }
 
+    /// Whether gunpowder is set off: hot enough, or touching a flame, an ember, lava, burning oil or
+    /// coal, lightning or its flash.
+    fn sparked(&self, at: usize, cell: u32) -> bool {
+        use crate::materials::{BOLT, BURNING_COAL, BURNING_OIL, EMBER, LAVA};
+        temperature(cell) >= SET_OFF || [at - 1, at + 1, at - self.stride, at + self.stride].iter().any(|&n| matches!(material(self.cell_at(n)), FIRE | EMBER | LAVA | FLASH | BURNING_OIL | BURNING_COAL | BOLT))
+    }
+
+    /// Gunpowder going up: a flash where it was, a ball of fire in the air round it, what is loose
+    /// round it (grains and liquids) flung outward to beyond the blast, and everything within it heated,
+    /// so the gunpowder beside it goes up next and a trail of it burns along as a fuse.
+    #[inline(never)]
+    pub(crate) fn blast(&mut self, at: usize, x: i32, y: i32) {
+        let r = BLAST;
+        self.cells[at] = FLASH as u32 | 255 << 16 | self.clock << 24;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let d2 = dx * dx + dy * dy;
+                let (cx, cy) = (x + dx, y + dy);
+                if d2 == 0 || d2 > r * r || cx < 0 || cy < 0 || cx >= self.width || cy >= self.height {
+                    continue;
+                }
+                let here = self.index(cx, cy);
+                let cell = self.cell_at(here);
+                let roll = chance(self.seed ^ 0xb1a5, self.steps, here);
+                let near = 1.0 - root(d2 as f32) / (r as f32 + 1.0);
+                let heat = (temperature(cell) as i32).max((80.0 + 175.0 * near) as i32).min(255) as u8;
+                match props(cell).kind {
+                    Kind::Empty if roll & 1 == 0 => self.cells[here] = FIRE as u32 | crate::materials::made_shade(FIRE, roll >> 8) << 8 | (heat as u32) << 16 | self.clock << 24,
+                    // gunpowder round it waits for the flash to reach it, a step later: so a trail burns along
+                    // as a fuse, about a cell a step, rather than all at once
+                    _ if material(cell) == crate::materials::GUNPOWDER => self.cells[here] = with_state(cell, self.clock, 0),
+                    Kind::Powder | Kind::Liquid => {
+                        // out along the line from the middle, through whatever is heaped there, and on through
+                        // the open air past it, as far as three times the blast's reach
+                        let d = root(d2 as f32);
+                        let mut landed = None;
+                        for far in r + 2..=3 * r {
+                            let (tx, ty) = (x + (dx as f32 * far as f32 / d) as i32, y + (dy as f32 * far as f32 / d) as i32);
+                            if tx < 0 || ty < 0 || tx >= self.width || ty >= self.height {
+                                break;
+                            }
+                            let to = self.index(tx, ty);
+                            if material(self.cell_at(to)) == EMPTY {
+                                landed = Some(to);
+                            } else if landed.is_some() {
+                                break;
+                            }
+                        }
+                        if let Some(to) = landed {
+                            self.cells[to] = with_temperature(with_state(cell, self.clock, 3), heat);
+                            self.cells[here] = AIR | self.clock << 24;
+                        } else {
+                            self.cells[here] = with_temperature(cell, heat);
+                        }
+                    }
+                    Kind::Empty | Kind::Void => {}
+                    _ if material(cell) == WALL => {}
+                    _ => self.cells[here] = with_temperature(cell, heat),
+                }
+            }
+        }
+        let (x0, y0, x1, y1) = (x - 2 * r - 2, y - 2 * r - 2, x + 2 * r + 2, y + 2 * r + 2);
+        self.touch(x0, y0, x1, y1);
+        self.warmed(x0, y0, x1, y1);
+    }
+
     /// Water goes up into the air off what lies open to the sky: a few cells of the world, picked by
     /// chance each step (one in `EVAPORATE` of them), and of those, water with air over it trades places
     /// with the air as vapour, its heat with it. Picking few, a lake asleep stays asleep but where a cell
@@ -1910,11 +1985,16 @@ impl World {
                     continue;
                 }
                 let roll = chance(self.seed ^ 0x5eed, self.strokes, at);
-                // fire lights what it is laid on: half of what could burn under the brush at each stroke
+                // Fire lights what it is laid on, all of what could burn under the brush, sets off gunpowder,
+                // and warms the rest by `FIRE_WARMS` a stroke, as People Playground's fire tool does: so a
+                // stroke over a beam lights all of it, not half of its skin (until 28 Nov 2026).
                 if of == FIRE && !replace && material(here) != EMPTY && material(here) != FIRE {
-                    if roll & 1 == 0 && self.light(at, x, y) {
-                        painted = true;
+                    if material(here) == crate::materials::GUNPOWDER {
+                        self.blast(at, x, y);
+                    } else if !self.light(at, x, y) && material(here) != WALL && material(here) != VOID {
+                        self.cells[at] = with_temperature(here, temperature(here).saturating_add(FIRE_WARMS).min(250));
                     }
+                    painted = true;
                     continue;
                 }
                 if (material(here) != EMPTY && !replace) || material(here) == of {

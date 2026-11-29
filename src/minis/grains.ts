@@ -112,8 +112,8 @@ export function inRow(offered: Material[]): Material[] {
 /**
  * The key that picks each material, a letter of its name, and E for erasing. Where the first letter
  * is taken another of its name is used: oil is I, wood O, ice C, steam M, smoke K, mud U, snow N and
- * lightning H. Every letter of salt, of cloud and of glass is another's, so salt is X, cloud Y and glass B
- * (a bottle); G is slow motion.
+ * lightning H, gunpowder R. Every letter of salt, of cloud, of glass, of coal and of gas is another's, so
+ * salt is X, cloud Y, glass B (a bottle), coal V and gas Z; G is slow motion.
  */
 export const KEYS: Record<string, string> = {
     sand: "s",
@@ -135,6 +135,9 @@ export const KEYS: Record<string, string> = {
     glass: "b",
     cloud: "y",
     lightning: "h",
+    gunpowder: "r",
+    coal: "v",
+    gas: "z",
     erase: "e",
 };
 

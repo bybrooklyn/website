@@ -42,7 +42,7 @@ test("both builds are small and need nothing from the page to load", async () =>
 
 test("the busy world comes out to the byte as it does natively, with SIMD and without", async () => {
     // the number sand/tests/unchanged.rs holds the native build to
-    const native: [number, number] = [0x800b9de5, 0xbec117c9];
+    const native: [number, number] = [0x4aa91d99, 0x4957f7fb];
     expect(busy(await load(simd))).toEqual(native);
     expect(busy(await load(scalar))).toEqual(native);
 });
@@ -70,7 +70,7 @@ test("the same world comes out with sleeping off and in the checkerboard order w
 test("the brush is offered every material of the table it should be, and each is poured or laid as it should be", async () => {
     const engine = await load(simd);
     const offered = materials(engine);
-    expect(offered.map((m) => `${m.name} ${m.kind}`)).toEqual(["sand powder", "water liquid", "stone solid", "dirt powder", "steam gas", "wood solid", "oil liquid", "lava liquid", "ice solid", "smoke gas", "fire fire", "acid liquid", "pride sand powder", "snow powder", "salt powder", "mud liquid", "glass solid", "cloud gas", "lightning bolt"]);
+    expect(offered.map((m) => `${m.name} ${m.kind}`)).toEqual(["sand powder", "water liquid", "stone solid", "dirt powder", "steam gas", "wood solid", "oil liquid", "lava liquid", "ice solid", "smoke gas", "fire fire", "acid liquid", "pride sand powder", "snow powder", "salt powder", "mud liquid", "glass solid", "cloud gas", "lightning bolt", "gunpowder powder", "coal solid", "gas liquid"]);
     // wet dirt, burning wood, ash, brine and lightning's flash are made by reactions, not poured
     expect(offered.some((m) => ["wet dirt", "ember", "ash", "brine", "flash"].includes(m.name))).toBe(false);
     const of = (kind: Material["kind"], striped = false, light = false) => ({ kind, striped, light });
@@ -207,13 +207,14 @@ test("a key works wherever the keyboard is in the mini: on the canvas, a swatch 
 test("the row of materials puts like things together and every material has its own key", async () => {
     const engine = await load(simd);
     const row = inRow(materials(engine));
-    expect(row.map((m) => m.name)).toEqual(["sand", "dirt", "pride sand", "snow", "salt", "water", "oil", "lava", "acid", "mud", "stone", "wood", "ice", "glass", "steam", "smoke", "cloud", "fire", "lightning"]);
+    expect(row.map((m) => m.name)).toEqual(["sand", "dirt", "pride sand", "snow", "salt", "gunpowder", "water", "oil", "lava", "acid", "mud", "gas", "stone", "wood", "ice", "glass", "coal", "steam", "smoke", "cloud", "fire", "lightning"]);
     const keys = [...row.map((m) => KEYS[m.name]), KEYS.erase];
     expect(keys.every((key) => key && key.length === 1)).toBe(true);
     expect(new Set(keys).size).toBe(keys.length);
-    // each a letter of its name, but for salt, cloud and glass, whose every letter is another's
-    for (const m of row) if (!["salt", "cloud", "glass"].includes(m.name)) expect(m.name).toContain(KEYS[m.name]!);
-    for (const name of ["salt", "cloud"]) expect([...name].every((letter) => keys.includes(letter))).toBe(true);
+    // each a letter of its name, but for salt, cloud, glass, coal and gas, whose every letter is another's
+    for (const m of row) if (!["salt", "cloud", "glass", "coal", "gas"].includes(m.name)) expect(m.name).toContain(KEYS[m.name]!);
+    // (glass and gas have a G, which is slow motion)
+    for (const name of ["salt", "cloud", "coal"]) expect([...name].every((letter) => keys.includes(letter))).toBe(true);
     // pride sand is the striped one; fire, lava and lightning give light
     expect(row.filter((m) => m.striped).map((m) => m.name)).toEqual(["pride sand"]);
     expect(row.filter((m) => m.light).map((m) => m.name)).toEqual(["lava", "fire", "lightning"]);
