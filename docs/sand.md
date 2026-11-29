@@ -2212,3 +2212,5 @@ draws grains three other ways for one visit, to be compared with how they are (0
 blended with those beside it of its kind; 2 crisp, as sand:box draws, a cell open above lit by 30 per
 cent and one open below shaded by 30; 3 painterly, the bevel with slow patches of color (8 per cent) and
 twice the depth inside heaps. Pictures of one scene in each went to the owner to choose.
+
+The owner chose the look as it is (0), so the switch is taken out again.

@@ -62,7 +62,7 @@ export interface Hold {
 
 /** What the page tells the core. */
 export type ToCore =
-    | { t: "start"; canvas: HTMLCanvasElement | OffscreenCanvas; look?: number }
+    | { t: "start"; canvas: HTMLCanvasElement | OffscreenCanvas }
     | { t: "make"; columns: number; rows: number; seed: number }
     | { t: "open"; opened: Opened }
     | { t: "size"; width: number; height: number }
@@ -239,7 +239,6 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
             canvas = message.canvas;
             try {
                 grid = cells(canvas);
-                if (grid) grid.look = message.look ?? 0;
             } catch {
                 grid = undefined;
             }
