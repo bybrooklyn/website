@@ -358,7 +358,7 @@ pub const REACTIONS: &[Reaction] = &[
     line(OIL, FLASH, 0, 255, BURNING_OIL, SAME, 512, Heat::Kept, 200),
     // water hardens the lava it touches now and then, into loose rock that sinks and settles, and boils
     // away; lava, heavier, sinks through the water as it does
-    line(LAVA, WATER, 0, 255, ROCK, STEAM, 64, Heat::Shared, 0),
+    line(LAVA, WATER, 0, 255, ROCK, STEAM, 24, Heat::Shared, 0),
     // lava that cools hardens where it comes to rest; beside water, into loose rock that sinks
     resting(line(LAVA, WATER, 0, 100, ROCK, SAME, ALWAYS, Heat::Kept, 0), ANY_GROUND),
     resting(line(LAVA, ALONE, 0, 100, STONE, SAME, ALWAYS, Heat::Kept, 0), SOLID_GROUND),

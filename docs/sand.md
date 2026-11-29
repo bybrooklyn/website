@@ -2293,3 +2293,13 @@ heaps. Water runs at most 8 cells along a step (was 12). Tried and taken out: a 
 gas aside rather than swapping with it (a forest fire then went out half way, for reasons not found),
 and the levelling pass moving water at most 48 columns a step (a wide puddle kept a step in it and
 joined vessels never levelled). Gases passing through solids was not found.
+
+## Fire's look, lava in water, the glow, 28 November night
+
+Fire: each flame's body is drawn narrower across and drawn out higher (`TONGUE`, across 0.7 and 0.15,
+up over ten texels), with crisper edges (`FLAME` from 0.08 to full at 0.2), so a fire is sharp tall
+tongues; a flame on its own, a spark, is drawn as a sharp bright point rather than a faint haze. More and
+higher sparks were tried and taken back: a candle then did not burn down. Lava meeting water turns to rock
+and boils it a third as often (24 in 1024 a step, was 64), so lava poured into water builds a mound of
+rock with steam over it rather than a burst. The far halo is blurred twice, across and down and again:
+once, at its small size, it showed as bands beside a stream of lava.

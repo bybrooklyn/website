@@ -129,7 +129,7 @@ const REACH = 240;
  * through its flames. Before 17 Nov 2026 each flame was a cell of its own color with a haze round it, and
  * a fire was a spray of orange dots.
  */
-export const FLAME = { gathered: 2, gain: 2.6, from: 0.06, full: 0.26, sharp: 0.3, over: 0.4 };
+export const FLAME = { gathered: 2, gain: 2.6, from: 0.08, full: 0.2, sharp: 0.3, over: 0.4 };
 
 /**
  * How the body of a fire is spread, in texels of the half-sized picture (two cells each): `across`, the
@@ -139,7 +139,7 @@ export const FLAME = { gathered: 2, gain: 2.6, from: 0.06, full: 0.26, sharp: 0.
  * 26 Nov 2026 the body was blurred with the light, about five cells every way, and a fire was drawn as a
  * glowing rounded lump.
  */
-export const TONGUE = { across: [0.5, 0.25], up: [0.22, 0.2, 0.17, 0.14, 0.11, 0.09, 0.07] };
+export const TONGUE = { across: [0.7, 0.15], up: [0.16, 0.15, 0.14, 0.12, 0.11, 0.09, 0.08, 0.06, 0.05, 0.04] };
 
 /**
  * How strongly a soft cell is drawn itself, from 0 to 1; the rest of it is the haze spread around it. How
@@ -524,6 +524,16 @@ vec4 shade(ivec2 at, int depth) {
     }
     // a cell that gives light and is not soft (lava, embers) has a grain, darker by its second byte's
     // lowest three bits, which it carries as it flows
+    // a flame on its own, a spark thrown up from a fire, is a sharp bright point, not a faint haze
+    if ((mode & 6u) == 6u) {
+        ivec2 last = textureSize(cells, 0) - 1;
+        bool alone = true;
+        for (int k = 0; k < 8; k++) {
+            ivec2 o = ivec2(k < 3 ? k - 1 : k == 3 ? -1 : k == 4 ? 1 : k - 6, k < 3 ? -1 : k < 5 ? 0 : 1);
+            if (texelFetch(cells, clamp(at + o, ivec2(0), last), 0).r == raw.r) { alone = false; break; }
+        }
+        if (alone) return vec4(1.0, 0.82, 0.45, 1.0);
+    }
     if ((mode & 6u) == 2u) {
         if ((mode & 128u) != 0u) {
             cell.rgb = lava(raw, at);
@@ -886,7 +896,7 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
                 g.uniform1fv(blur.at("offsets"), offsets);
                 g.uniform1fv(blur.at("weights"), weights);
                 const [less, lower] = small();
-                for (const [source, target, way, size, smaller, tongues] of [[pairs[0], pairs[1], [1, 0], [wide, high], 2, 1], [pairs[1], pairs[0], [0, 1], [wide, high], 2, 1], [pairs[0], fars[1], [HALO.spread, 0], [less, lower], 2 * HALO.smaller, 0], [fars[1], fars[0], [0, HALO.spread], [less, lower], 2 * HALO.smaller, 0]] as const) {
+                for (const [source, target, way, size, smaller, tongues] of [[pairs[0], pairs[1], [1, 0], [wide, high], 2, 1], [pairs[1], pairs[0], [0, 1], [wide, high], 2, 1], [pairs[0], fars[1], [HALO.spread, 0], [less, lower], 2 * HALO.smaller, 0], [fars[1], fars[0], [0, HALO.spread], [less, lower], 2 * HALO.smaller, 0], [fars[0], fars[1], [HALO.spread, 0], [less, lower], 2 * HALO.smaller, 0], [fars[1], fars[0], [0, HALO.spread], [less, lower], 2 * HALO.smaller, 0]] as const) {
                     g.viewport(0, 0, size[0], size[1]);
                     cut(smaller, size[0], size[1]);
                     g.bindFramebuffer(g.FRAMEBUFFER, target.frame);
