@@ -1300,6 +1300,17 @@ impl World {
                 // a grain sinks through a liquid at half the pace, dragged, rather than as through air
                 self.stay(x, y);
                 return;
+            } else if props(below).kind == Kind::Gas {
+                // Through a gas at half its speed, keeping it, through gas and air alike: a cell a step, lava
+                // poured into the steam it boiled up hung in it as thin standing threads (28 Nov 2026).
+                let reach = ((speed + 1) / 2).clamp(1, p.fall as u32);
+                while past < reach as i32 && matches!(props(self.cell_at(to + s)).kind, Kind::Gas | Kind::Empty) && clock_of(self.cell_at(to + s)) != self.clock {
+                    to += s;
+                    past += 1;
+                }
+                let gain = 1 + (self.steps as u32 & 1);
+                self.swap(at, to, (speed + gain).min(p.fall as u32 - 1).min(SPEED_MOST), (x, y), (x, y + past));
+                return;
             }
             self.swap(at, to, 0, (x, y), (x, y + past));
             return;

@@ -2303,3 +2303,9 @@ higher sparks were tried and taken back: a candle then did not burn down. Lava m
 and boils it a third as often (24 in 1024 a step, was 64), so lava poured into water builds a mound of
 rock with steam over it rather than a burst. The far halo is blurred twice, across and down and again:
 once, at its small size, it showed as bands beside a stream of lava.
+
+Something falling into a gas falls through it at half its speed, through gas and air alike, keeping its
+speed (it went a cell a step, so lava poured into the steam it boiled up hung in it as threads); flames
+are not passed through so, or water fell through flames and left them burning under it. A thin standing
+spire of lava where a pour of it meets water beside sand, seen on the page, was not made again natively
+(poured onto stone, into water, or beside sand, at every size of brush, lava lies low); not yet found.
