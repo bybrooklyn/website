@@ -87,7 +87,7 @@ const CLOUD_THROUGH: i32 = 96;
 /// How thick a cloud is counted over a cell of its underside, and how thick it must be before more than a
 /// drizzle falls from it (`billow`).
 const RAIN_THICK: u32 = 40;
-const RAIN_FROM: u32 = 4;
+const RAIN_FROM: u32 = 8;
 /// The most a cell of a cloud's underside rains, in 2048ths a step, however heavy the cloud: a storm
 /// lasts, rather than pouring itself away in a few seconds.
 const RAIN_MOST: u32 = 48;
@@ -118,6 +118,8 @@ const CLOUD_RISES: i32 = 3;
 /// The fastest a grain whose support has just fallen away may be and still step aside into the air
 /// beside it rather than follow (`fall`): a pillar's face comes away; a pour in the air falls on.
 const ASIDE_SLOWER: u32 = 6;
+/// How fast a grain must land to run on along what it lands on (`fall`).
+const SCATTER_FROM: u32 = 4;
 /// Marks a cell found its level by being let go into the air, before its speed is known.
 const POURED: u32 = u32::MAX;
 /// The most cells a grain slides down a slope in one step, however fast it came: a grain that
@@ -972,6 +974,22 @@ impl World {
             return;
         }
         if speed != 0 {
+            // A grain that lands fast does not stop dead: it runs on along the top it landed on, a third of
+            // its speed in cells, keeping half its speed, so it goes on down the slope. Stopping dead, a
+            // pour landing on its heap from high up buried each grain where it struck before it could
+            // slide, and built a spire steeper than sand stands (the owner, 28 Nov 2026).
+            if p.kind == Kind::Powder && speed >= SCATTER_FROM {
+                let side: isize = if (roll >> 9) & 1 == 0 { -1 } else { 1 };
+                let far = (speed / 3).clamp(1, 4) as isize;
+                let mut k = 0;
+                while k < far && self.sinks_into(p.density, self.cell_at(at.wrapping_add_signed(side * (k + 1)))) {
+                    k += 1;
+                }
+                if k > 0 {
+                    self.swap(at, at.wrapping_add_signed(side * k), speed / 2, (x, y), (x + (side * k) as i32, y));
+                    return;
+                }
+            }
             // It has landed. A grain landing on a step with the slope going on below the far side
             // of it rolls on by chance, so a heap rests at a gentler angle than a grain at rest
             // could hold.
@@ -1048,7 +1066,11 @@ impl World {
             return false;
         }
         let side = if left && right { if (roll >> 5) & 1 == 0 { -1 } else { 1 } } else if left { -1 } else { 1 };
-        self.swap(at, at.wrapping_add_signed(side), speed.max(1), (x, y), (x + side as i32, y));
+        // as far along as is open, the most `ROLL - 1`, where the slope falls away under it: a cell a
+        // step, a steep heap took fifteen seconds and more to come down to sand's angle (the owner, 28 Nov
+        // 2026, "this should settle faster")
+        let far = ROLL - 1;
+        self.swap(at, at.wrapping_add_signed(side * far), speed.max(1), (x, y), (x + (side * far) as i32, y));
         true
     }
 
@@ -1614,9 +1636,10 @@ impl World {
                 return;
             }
         }
-        if y < base && (roll >> 20) & 3 == 0 {
-            // down onto the base, or down a side where the heap is steep, only to where it still touches
-            // cloud, so a heap holds together
+        // down onto the base only where it hangs loose, with no cloud beside it: a cloud keeps the shape it
+        // has, puffed, rather than slumping onto its base like a heap of sand into a thin streak
+        let alone = !touches(at, at);
+        if y < base && alone && (roll >> 20) & 3 == 0 {
             let side: isize = if (roll >> 22) & 1 == 0 { -1 } else { 1 };
             for (to, dx) in [(at + s, 0), ((at + s).wrapping_add_signed(side), side as i32)] {
                 if open(to) && (dx == 0 || (open(at.wrapping_add_signed(side)) && touches(to, at))) {
@@ -1875,7 +1898,7 @@ impl World {
                     self.warmed(x - 1, y, x + 1, y + 2);
                     return;
                 }
-                if wet & 2047 < (thick.saturating_sub(RAIN_FROM) * 6).clamp(1, RAIN_MOST) {
+                if wet & 8191 < (thick.saturating_sub(RAIN_FROM) * 12).clamp(1, RAIN_MOST * 2) {
                     let cell = self.cell_at(at);
                     let drop = if temperature(cell) <= SNOW_FROM { crate::materials::SNOW } else { crate::materials::WATER };
                     let speed = 1 + (wet >> 12) % 4;

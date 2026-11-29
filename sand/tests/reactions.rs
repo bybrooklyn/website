@@ -893,7 +893,7 @@ fn a_cloud_rises_to_its_base_heaps_over_it_and_rains_and_the_water_goes_round() 
     let (left, water) = (world.count(CLOUD), world.count(WATER));
     println!("cloud {cloud}: {left} left after ten seconds, {water} rained, rows {top} to {bottom}");
     assert_eq!(all(&world), cloud);
-    assert!(water > cloud / 20 && (0..160).any(|x| world.at(x, 117) == WATER), "it rains, and the rain reaches the ground");
+    assert!(water > cloud / 40 && (0..160).any(|x| world.at(x, 117) == WATER), "it rains, gently, and the rain reaches the ground");
     // and the water goes round: in a while there is water on the ground and cloud in the sky still,
     // and none of it lost
     run(&mut world, 20000);

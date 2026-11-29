@@ -2266,3 +2266,17 @@ wide, with none beside, now keeps its speed and runs off rather than coming to r
 every step again: every other step kept pockets of air open under water a step longer, where burning oil
 could keep a flame alive. Shadows are softer (55 per cent). A pour now reaches the pool whole most of the
 time; now and then its foot still thins for a moment.
+
+## Rain, clouds and heaps, 28 November night
+
+The owner found it rained too quickly and unrealistically, with a picture of a cloud spread into one
+thin streak, and a picture of a spire of poured sand that should settle faster. A cloud above its base
+no longer slumps onto the base and slides off like sand: only a loose cell, with no cloud beside it,
+settles down, so a cloud keeps the puffed shape it has. Rain is gentler: nothing but a drizzle (1 in
+8192 a step) until a cloud is 8 cells thick over a cell of its underside, then 12 in 8192 for each cell
+more, to at most 96 (`RAIN_FROM`, `RAIN_MOST`); a painted cloud of 810 cells rains 39 in its first ten
+seconds. Sand: a grain that lands fast (speed 4 or more, `SCATTER_FROM`) runs on along what it lands on,
+a third of its speed in cells, keeping half its speed, and a grain rolling off a slope steeper than sand
+holds goes three cells at once; a heap poured from high up stands at 44 degrees when the pour stops,
+where it stood at 52, and comes down to a cone within some seconds. While the pour goes on it is still
+a spire under the stream.
