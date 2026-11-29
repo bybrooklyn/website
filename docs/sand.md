@@ -2204,3 +2204,11 @@ different lengths, one each way, a brighter blue added where both are high, up t
 and half that under it), with a faint shimmer a few cells below (`WATER_LIGHT`), and the grid is drawn
 every frame while there is water, as for oil and lava. The page shows a still pool's top flat to the
 cell, the glints moving along it.
+
+## Grain looks to choose from, 28 November
+
+The owner asked to see the grain looks before one is built ("show me first"). `/sand/?look=1` to `3`
+draws grains three other ways for one visit, to be compared with how they are (0): 1 softer, each grain
+blended with those beside it of its kind; 2 crisp, as sand:box draws, a cell open above lit by 30 per
+cent and one open below shaded by 30; 3 painterly, the bevel with slow patches of color (8 per cent) and
+twice the depth inside heaps. Pictures of one scene in each went to the owner to choose.

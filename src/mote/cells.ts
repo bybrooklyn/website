@@ -208,6 +208,8 @@ export interface Cells {
      * their own (`SHEEN`): off at first.
      */
     living: boolean;
+    /** Which look grains are drawn with, to choose between (`?look=` on Sand's page): 0 as they are. */
+    look: number;
     /** Lets go of what is held on the graphics card. */
     dispose(): void;
 }
@@ -375,6 +377,7 @@ uniform int turn;
 uniform vec2 grid;
 uniform float glow;
 uniform float time;
+uniform int look;
 out vec4 color;
 // Where a cell seen at column and row \`seen\`, counted from the top left, is kept: \`keptCell\`.
 ivec2 kept(ivec2 seen) {
@@ -515,6 +518,34 @@ vec4 shade(ivec2 at, int depth) {
             cell.rgb = clamp(cell.rgb + vec3(0.55, 0.75, 1.0) * glint, 0.0, 1.0);
         }
     }
+    // the looks to choose between: 1 softer, each grain blended with those beside it; 2 crisp, an edge
+    // open above lit and one open below shaded, as sand:box draws; 3 painterly, the bevel with slow patches
+    // of color and more depth
+    if (look > 0 && (mode & 14u) == 0u && cell.a > 0.5) {
+        ivec2 last = textureSize(cells, 0) - 1;
+        uvec4 upc = texelFetch(cells, clamp(at - ivec2(0, 1), ivec2(0), last), 0);
+        uvec4 dnc = texelFetch(cells, clamp(at + ivec2(0, 1), ivec2(0), last), 0);
+        if (look == 1) {
+            vec3 sum = cell.rgb;
+            float n = 1.0;
+            for (int k = 0; k < 4; k++) {
+                ivec2 o = at + ivec2(k == 0 ? -1 : k == 1 ? 1 : 0, k == 2 ? -1 : k == 3 ? 1 : 0);
+                uvec4 b = texelFetch(cells, clamp(o, ivec2(0), last), 0);
+                if (b.r != raw.r) continue;
+                uint bm;
+                sum += colorOf(b, bm).rgb;
+                n += 1.0;
+            }
+            cell.rgb = mix(cell.rgb, sum / n, 0.75);
+        } else {
+            if (upc.r == 0u) cell.rgb = min(cell.rgb * 1.3, vec3(1.0));
+            else if (dnc.r == 0u) cell.rgb *= 0.7;
+            if (look == 3) {
+                float daub = sin(float(at.x) * 0.07 + sin(float(at.y) * 0.05) * 2.0) * sin(float(at.y) * 0.09 - float(at.x) * 0.02);
+                cell.rgb *= 1.0 + 0.08 * daub;
+            }
+        }
+    }
     // a grain or a block with more of the world over it is a little darker: piles and walls have depth
     if ((mode & 14u) == 0u && cell.a > 0.5 && depth > 3) {
         float over = 0.0;
@@ -522,7 +553,7 @@ vec4 shade(ivec2 at, int depth) {
             int up = 2 << k;
             if (at.y - up >= 0 && texelFetch(cells, ivec2(at.x, at.y - up), 0).r != 0u) over += 1.0;
         }
-        cell.rgb *= 1.0 - ${DEPTH.buried.toFixed(3)} * over;
+        cell.rgb *= 1.0 - ${DEPTH.buried.toFixed(3)} * over * (look == 3 ? 2.0 : 1.0);
     }
     if ((mode & 16u) != 0u && (raw.a >> 4u) != 0u) {
         // spray: paler the faster it falls, and only as far as it is loose: a drop with air all round
@@ -764,6 +795,7 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
         },
         send,
         living: false,
+        look: 0,
         draw(bytes, stride, border, from, to) {
             if (!grid || !pairs || !fars) return;
             send(bytes, stride, border, from, to);
@@ -840,6 +872,7 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
             g.uniform1f(drawn.at("glow"), effects ? 1 : 0);
             // seconds, kept small so a float holds them finely
             g.uniform1f(drawn.at("time"), (performance.now() / 1000) % 3600);
+            g.uniform1i(drawn.at("look"), this.look);
             bind(0, grid);
             bind(1, colors);
             bind(2, pairs[0].light);

@@ -811,6 +811,8 @@ export default function sand(m: Mote): Scene {
             answers.set(id, resolve);
             tell({ ...message, id });
         });
+    // which look grains are drawn with, to choose between (`?look=1` to 3)
+    const grainLook = Math.max(0, Math.min(3, Number(m.link.get("look")) || 0));
     // The page's own world steps and is drawn in a worker, on the canvas handed over to it, where a browser
     // can do that; the small one in a list, and any world where it cannot, on this thread.
     // (With `?thread=page` in the address it runs here too, to measure what the worker is worth.)
@@ -824,11 +826,11 @@ export default function sand(m: Mote): Scene {
         const made = worker;
         post = (message, transfer) => made.postMessage(message, transfer ?? []);
         const handed = under.transferControlToOffscreen();
-        post({ t: "start", canvas: handed }, [handed]);
+        post({ t: "start", canvas: handed, look: grainLook }, [handed]);
     } else {
         const handle = core((message) => queueMicrotask(() => told(message)));
         post = (message) => handle(message);
-        post({ t: "start", canvas: under });
+        post({ t: "start", canvas: under, look: grainLook });
     }
     // a link to a world pasted into this same page's address opens that world
     const followed = () => {
