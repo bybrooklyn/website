@@ -2280,3 +2280,16 @@ a third of its speed in cells, keeping half its speed, and a grain rolling off a
 holds goes three cells at once; a heap poured from high up stands at 44 degrees when the pour stops,
 where it stood at 52, and comes down to a cone within some seconds. While the pour goes on it is still
 a spire under the stream.
+
+## Passing through, 28 November night
+
+The owner found solids, gases and liquids passing through each other, falling things pushing others
+oddly and landing like solids, and water moving too fast and jittery, piling where it is poured, and
+flowing wrong over things. A grain sinks through a liquid at half the pace, dragged, rather than as through
+air. A liquid passes a column of a lighter one by a chance of one in four a step (one in eight at a
+blob's edge), where it was three in four and one in two, so oil rises slowly through water. A grain
+flung by gunpowder goes only through open air and stops at the first thing in its way; it went through
+heaps. Water runs at most 8 cells along a step (was 12). Tried and taken out: a falling grain pushing a
+gas aside rather than swapping with it (a forest fire then went out half way, for reasons not found),
+and the levelling pass moving water at most 48 columns a step (a wide puddle kept a step in it and
+joined vessels never levelled). Gases passing through solids was not found.

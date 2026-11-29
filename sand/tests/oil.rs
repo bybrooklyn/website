@@ -17,14 +17,14 @@ fn oil_let_go_under_water_rises_as_a_blob_and_spreads_over_the_top() {
         let found: Vec<i32> = (0..90).filter(|&y| (0..80).any(|x| material(world.get(x, y)) == OIL)).collect();
         (*found.first().unwrap(), *found.last().unwrap())
     };
-    for _ in 0..20 {
+    for _ in 0..60 {
         world.step();
     }
-    // after a third of a second it has risen some way, still in one piece
+    // after a second it has risen some way, still in one piece
     let (top, bottom) = rows(&world);
     assert!(top > 40 && top < 70, "rising, top at {top}");
     assert!(bottom - top < 20, "together: rows {top} to {bottom}");
-    for _ in 0..400 {
+    for _ in 0..800 {
         world.step();
     }
     // and in the end it lies over the water, all of it

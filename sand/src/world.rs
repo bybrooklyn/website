@@ -1286,7 +1286,9 @@ impl World {
                 // each column by chance, the same for all of it, and one at the blob's edge less often,
                 // so it rounds and wobbles as it rises rather than coming up as a block
                 let edge = self.cell_at(at + s - 1) & 0xff != below & 0xff || self.cell_at(at + s + 1) & 0xff != below & 0xff;
-                if chance(self.seed ^ 0xb10b, self.steps, x as usize) & 3 < if edge { 2 } else { 1 } {
+                // (three in four and one in two until 28 Nov 2026, when the owner found liquids passed through
+                // each other too freely: one in four and one in eight)
+                if chance(self.seed ^ 0xb10b, self.steps, x as usize) & 7 < if edge { 7 } else { 6 } {
                     self.stay(x, y);
                     return;
                 }
@@ -1294,6 +1296,10 @@ impl World {
                     to += s;
                     past += 1;
                 }
+            } else if props(below).kind == Kind::Liquid && chance(self.seed ^ 0xd2a9, self.steps, at) & 1 == 0 {
+                // a grain sinks through a liquid at half the pace, dragged, rather than as through air
+                self.stay(x, y);
+                return;
             }
             self.swap(at, to, 0, (x, y), (x, y + past));
             return;
@@ -1723,15 +1729,17 @@ impl World {
                         // the open air past it, as far as three times the blast's reach
                         let d = root(d2 as f32);
                         let mut landed = None;
-                        for far in r + 2..=3 * r {
+                        for far in (d as i32 + 1)..=3 * r {
                             let (tx, ty) = (x + (dx as f32 * far as f32 / d) as i32, y + (dy as f32 * far as f32 / d) as i32);
                             if tx < 0 || ty < 0 || tx >= self.width || ty >= self.height {
                                 break;
                             }
+                            // only through open air: it stops at the first thing in its way (until 28 Nov 2026 it
+                            // went through what was heaped there, which looked like passing through it)
                             let to = self.index(tx, ty);
                             if material(self.cell_at(to)) == EMPTY {
                                 landed = Some(to);
-                            } else if landed.is_some() {
+                            } else {
                                 break;
                             }
                         }

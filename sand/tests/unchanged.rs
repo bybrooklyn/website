@@ -30,5 +30,5 @@ fn a_busy_world_comes_out_as_it_did_when_the_fingerprint_was_taken() {
     let made = busy();
     let counts: Vec<u32> = (0..19u32).map(|m| count(m)).collect();
     println!("fingerprint {:#010x} {:#010x}, counts {counts:?}", made.0, made.1);
-    assert_eq!(made, (0x6b42_0955, 0x5449_51c6));
+    assert_eq!(made, (0xf65e_ffcc, 0x4cc6_b9f8));
 }
