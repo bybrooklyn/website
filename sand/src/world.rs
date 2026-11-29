@@ -1302,7 +1302,13 @@ impl World {
         // step, and splash.
         let under = self.cell_at(to + s);
         let moving = speed_of(under) != 0 && matches!(props(under).kind, Kind::Powder | Kind::Liquid);
-        if p.kind == Kind::Liquid && !moving && !self.sinks_into(p.density, under) && !(next >= SPLASH_FROM && chance(self.seed ^ 0x51a5, self.steps, to) & 3 == 0) {
+        // (Not onto the top of a stack of its own kind one cell wide, with nothing of it beside: landing
+        // there, a pour built a pillar a cell wide up to the brush, which the stream fell past on either
+        // side and could not wear away, so the pour went hollow and flickered. It keeps its speed and runs
+        // off the top instead.)
+        let own = material(self.cell_at(at));
+        let lone = material(under) == own && material(self.cell_at(to + s - 1)) != own && material(self.cell_at(to + s + 1)) != own;
+        if p.kind == Kind::Liquid && !moving && !lone && !self.sinks_into(p.density, under) && !(next >= SPLASH_FROM && chance(self.seed ^ 0x51a5, self.steps, to) & 3 == 0) {
             next = 0;
         }
         self.swap(at, to, next, (x, y), (x, y + fallen as i32));
@@ -1980,6 +1986,15 @@ impl World {
     fn pour(&mut self, of: u8, x0: i32, y0: i32, x1: i32, y1: i32, radius: i32, fill: u32, replace: bool, striped: Option<(u32, u32)>) {
         self.strokes += 1;
         let radius = radius.clamp(0, 256);
+        // A liquid poured from a brush held still is laid as a short column as tall as it falls in a step,
+        // so what is poured each step joins what was poured the step before: laid as a disc shorter than
+        // that, a held pour fell as a stack of slabs with gaps between, and flickered (the owner, 28 Nov
+        // 2026, "water skips around and stops for split seconds").
+        let y1 = if (x0, y0) == (x1, y1) && striped.is_none() && of != EMPTY && MATERIALS[of as usize].kind == Kind::Liquid {
+            y0 + (MATERIALS[of as usize].fall as i32 - (2 * radius + 1)).max(0)
+        } else {
+            y1
+        };
         let left = (x0.min(x1) - radius).max(0);
         let right = (x0.max(x1) + radius).min(self.width - 1);
         let top = (y0.min(y1) - radius).max(0);

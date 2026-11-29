@@ -101,11 +101,14 @@ const SHEEN = { body: 0.45, edge: 0.7, under: 0.8 };
 /** How many cells below its surface a deep cell darkens through, how much lighter its top cell is drawn, and how much darker a grain or block is for each of four looks above it (2, 4, 8 and 16 cells) that finds something there. */
 const DEPTH = { cells: 12, top: 1.3, step: 0.03, buried: 0.045 };
 
+/** Water's surface waves: the heights of its two waves, in cells, and how white foam is where water falls in. */
+const WAVES = { high: 1.4, low: 0.8, foam: 0.75 };
+
 /** Still water's life: how bright the glints running along its top are, and the shimmer just under it. */
 const WATER_LIGHT = { glint: 0.4, shimmer: 0.06 };
 
 /** Shadows from fire and lava: how many cells apart the looks toward the light are and how many there are, how steep the light must be to cast one, how much of the light a shadow takes, and how little light there may be where none is looked for. */
-const SHADOW = { step: 4, steps: 8, slope: 0.0005, strength: 0.85, least: 0.012 };
+const SHADOW = { step: 4, steps: 8, slope: 0.0005, strength: 0.55, least: 0.012 };
 
 /** How much more strongly light shows in empty air than on a grain: the glow round flames and lava. */
 export const GLOW_AIR = 1.2;
@@ -470,11 +473,39 @@ vec3 lava(uvec4 raw, ivec2 at) {
     vec3 seam = molten(min(t + 0.35, 1.0)) * (0.7 + 0.3 * shimmer);
     return mix(hot, mix(rock, seam, crack), crust);
 }
+// How high water's surface stands over column \`x\` now, about -1.8 to 1.8 cells: two waves running
+// opposite ways, so the top of still water rises and falls as they pass.
+float swell(float x) {
+    return ${WAVES.high.toFixed(2)} * sin(x * 0.07 - time * 1.4) + ${WAVES.low.toFixed(2)} * sin(x * 0.19 + time * 2.1);
+}
+// Whether the cell at \`at\` is the top of a stretch of still water at least three cells wide, with air
+// over it: where waves are drawn, and not on a lone drop.
+bool calmTop(ivec2 at) {
+    ivec2 last = textureSize(cells, 0) - 1;
+    if (at.y <= 0 || at.y > last.y || at.x <= 0 || at.x >= last.x) return false;
+    uvec4 c = texelFetch(cells, at, 0);
+    uint m;
+    colorOf(c, m);
+    if ((m & 24u) != 24u || (c.a >> 4u) != 0u || texelFetch(cells, at - ivec2(0, 1), 0).r != 0u) return false;
+    return texelFetch(cells, at - ivec2(1, 0), 0).r == c.r && texelFetch(cells, at + ivec2(1, 0), 0).r == c.r;
+}
 // A cell as it is drawn itself, its color times its opacity: \`depth\` is how many cells above a deep one are looked at.
 vec4 shade(ivec2 at, int depth) {
     uint mode;
     uvec4 raw = texelFetch(cells, at, 0);
     vec4 cell = colorOf(raw, mode);
+    // Still water's surface waves: air over it is drawn as water where a wave stands up into it, and the
+    // top of the water as air where a trough lies.
+    if (raw.r == 0u && depth > 3) {
+        float h = swell(float(at.x));
+        ivec2 below = at + ivec2(0, 1);
+        if ((h > 0.5 && calmTop(below)) || (h > 1.3 && texelFetch(cells, below, 0).r == 0u && calmTop(below + ivec2(0, 1)))) {
+            raw = texelFetch(cells, h > 1.3 && texelFetch(cells, below, 0).r == 0u ? below + ivec2(0, 1) : below, 0);
+            cell = colorOf(raw, mode);
+        }
+    } else if ((mode & 24u) == 24u && depth > 3 && swell(float(at.x)) < -0.9 && calmTop(at)) {
+        return vec4(0.0);
+    }
     // a deep liquid just under a sheen is drawn as the sheen as far down as the wave reaches
     if ((mode & 12u) == 8u && (mode & 64u) == 0u && at.y > 0) {
         float w = wobble(float(at.x));
@@ -502,14 +533,41 @@ vec4 shade(ivec2 at, int depth) {
         giving += 1.0;
     }
     if ((mode & 12u) == 12u) cell.rgb = billow(cell.rgb, raw, at);
-    if ((mode & 12u) == 8u) {
+    // (water falling is a stream in the air, not deep in a body: it is not shaded by what falls above it)
+    if ((mode & 12u) == 8u && !((mode & 16u) != 0u && (raw.a >> 4u) != 0u)) {
         // a deep cell: lighter at the surface, darker the more of it lies above
         int over = 0;
         for (int k = 1; k <= ${DEPTH.cells}; k++) {
-            if (k > depth || at.y - k < 0 || texelFetch(cells, ivec2(at.x, at.y - k), 0).r != raw.r) break;
+            if (k > depth || at.y - k < 0) break;
+            // only still water over it is depth: water falling onto it is a stream, not a body
+            uvec4 above = texelFetch(cells, ivec2(at.x, at.y - k), 0);
+            if (above.r != raw.r || (above.a >> 4u) != 0u) break;
             over++;
         }
         cell.rgb = clamp(cell.rgb * (over == 0 ? ${DEPTH.top.toFixed(2)} : 1.06 - ${DEPTH.step.toFixed(3)} * float(over)), 0.0, 1.0);
+        if ((mode & 24u) == 24u) {
+            // water is clear: a bright line at its top, light and clear near it, deepening to a rich blue,
+            // with faint light moving in the top cells
+            float deep = float(over) / ${DEPTH.cells.toFixed(1)};
+            cell.rgb = over == 0 ? min(cell.rgb + vec3(0.12, 0.2, 0.22), vec3(1.0)) : mix(cell.rgb * 1.08, vec3(0.07, 0.17, 0.42), deep * 0.55);
+            if (over > 0 && over < 9) {
+                vec2 p = vec2(at) * 0.21;
+                float web = abs(sin(p.x + time * 0.9 + sin(p.y * 1.3 + time * 0.5)) * sin(p.y * 1.1 - time * 0.7 + sin(p.x * 0.8)));
+                cell.rgb += vec3(0.05, 0.09, 0.12) * pow(web, 3.0) * (1.0 - float(over) / 9.0);
+            }
+            // foam where water falls in: a top with water falling into it from just above
+            if (over == 0) {
+                ivec2 last = textureSize(cells, 0) - 1;
+                float churn = 0.0;
+                for (int k = 1; k <= 3; k++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        uvec4 f = texelFetch(cells, clamp(at + ivec2(dx, -k), ivec2(0), last), 0);
+                        if (f.r == raw.r && (f.a >> 4u) != 0u) churn += 1.0;
+                    }
+                }
+                cell.rgb = mix(cell.rgb, vec3(0.9, 0.95, 1.0), min(churn / 3.0, 1.0) * ${WAVES.foam.toFixed(2)});
+            }
+        }
         // still water is alive: glints run slowly along its top, and a faint shimmer just under it
         if ((mode & 64u) == 0u && over < 4) {
             float x = float(at.x);
@@ -537,6 +595,16 @@ vec4 shade(ivec2 at, int depth) {
             if (texelFetch(cells, clamp(beside, ivec2(0), last), 0).r != raw.r) loose += 0.5;
         }
         float fast = min(float(raw.a >> 4u) / ${FOAM.speed.toFixed(1)}, 1.0);
+        // falling, it is a smooth stream: its grain is all but gone, so it does not read as grains
+        cell.rgb = mix(cell.rgb, texelFetch(colors, ivec2(int(raw.r), 0), 0).rgb * 1.12, 0.75);
+        // and about to land in still water, it churns white
+        float into = 0.0;
+        for (int k = 1; k <= 4; k++) {
+            uvec4 f = texelFetch(cells, clamp(at + ivec2(0, k), ivec2(0), last), 0);
+            if (f.r == raw.r && (f.a >> 4u) == 0u) { into = 1.0 - float(k - 1) / 4.0; break; }
+            if (f.r != raw.r) break;
+        }
+        cell.rgb = mix(cell.rgb, vec3(0.9, 0.95, 1.0), into * ${WAVES.foam.toFixed(2)});
         cell.rgb = mix(cell.rgb, vec3(0.86, 0.93, 1.0), fast * min(loose, 1.0) * ${FOAM.pale.toFixed(2)});
     }
     if ((mode & 64u) != 0u) cell.rgb = sheen(cell.rgb, raw, at, true);

@@ -2247,3 +2247,22 @@ they reach their base, water not looking good yet, and water evaporating when it
   room temperature lies as it is. One cell in 256 is looked at a step (was 768), so warmed water goes
   up promptly, and vapour cools toward room temperature as it rises, 2 a step, so it can be cloud.
 - A gunpowder trail is a quarter burned a third of a second after it is lit.
+
+## Water's look and the pour, 28 November late
+
+The owner found water too flat and plain, its surface too still, and falling water wrong, and the pour
+skipping and stopping. Water is now drawn clearer: a bright line at its top, light near it and a richer
+blue deep down, and faint light moving in its top cells. Wide still water has waves: the top rises into
+the air and sinks a cell or two as two waves running opposite ways pass (`WAVES`, `swell`), not on a lone
+drop. Water falling is a smooth stream, its grain all but gone, and it churns white just before it lands
+in still water. Depth is counted only through still water, so a stream is not shaded as a deep body.
+
+The skipping was the pour itself. A held brush laid one disc a step, but liquid leaves at about 12 cells a
+step, so a small brush's pour fell as slabs with gaps; held still, a liquid is now laid as a short column
+as tall as it falls in a step. And a pillar of still water one cell wide stood from the pool to the brush
+in the middle of a pour, which the stream fell past on either side and could not wear away, so the pour
+was hollow near its foot and flickered: water landing on the top of a stack of its own kind one cell
+wide, with none beside, now keeps its speed and runs off rather than coming to rest there. Levelling runs
+every step again: every other step kept pockets of air open under water a step longer, where burning oil
+could keep a flame alive. Shadows are softer (55 per cent). A pour now reaches the pool whole most of the
+time; now and then its foot still thins for a moment.

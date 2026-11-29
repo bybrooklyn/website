@@ -26,10 +26,10 @@ const PER_BODY: usize = 256;
 /// each is weighed for a place among these, and the weighing grows with how many are kept.
 const PER_GAS: usize = 64;
 /// The pass runs one step in this many, over everything that has changed since it last ran. At one in
-/// eight, oil held over a pool stood as a long slope until seconds after the brush let go; every step,
-/// a lake being rained on cost a millisecond a step (measured on 28 Nov 2026); every other step is both
-/// flat enough and cheap enough.
-const EVERY: u64 = 2;
+/// eight, oil held over a pool stood as a long slope until seconds after the brush let go. Every other
+/// step saved half a millisecond a step on a lake being rained on, but left pockets of air under water
+/// open a step longer, where burning oil kept a flame alive under the water (28 Nov 2026): every step.
+const EVERY: u64 = 1;
 /// A gas is looked at every step, as it always was: it has no rule of its own that gathers it under a
 /// lid, as a liquid has one that levels it in the open, and it is this pass that carries a body of
 /// steam upward as fast as it rises (at one step in two, half as much steam left the brush and a
