@@ -98,14 +98,17 @@ const MOLTEN = { set: 100, fresh: 250, streak: 0.18, crustFrom: 0.55, plate: 9, 
 /** Oil's sheen: how strongly the swirl shows through its body, the film along its top, and the film where it lies on another liquid, against the top's. */
 const SHEEN = { body: 0.45, edge: 0.7, under: 0.8 };
 
-/** How many cells below its surface a deep cell darkens through, and how much lighter its top cell is drawn. */
-const DEPTH = { cells: 12, top: 1.3, step: 0.03 };
+/** How many cells below its surface a deep cell darkens through, how much lighter its top cell is drawn, and how much darker a grain or block is for each of four looks above it (2, 4, 8 and 16 cells) that finds something there. */
+const DEPTH = { cells: 12, top: 1.3, step: 0.03, buried: 0.045 };
+
+/** Shadows from fire and lava: how many cells apart the looks toward the light are and how many there are, how steep the light must be to cast one, and how much of the light a shadow takes. */
+const SHADOW = { step: 3, steps: 14, slope: 0.0005, strength: 0.85 };
 
 /** How much more strongly light shows in empty air than on a grain: the glow round flames and lava. */
 export const GLOW_AIR = 1.2;
 
 /** How strongly the wide halo is added, and how many times smaller than the near glow's picture its picture is each way. */
-export const HALO = { strength: 2.2, smaller: 4 };
+export const HALO = { strength: 4.5, smaller: 4 };
 
 /** How many cells past what the canvas shows the light and haze are worked out, as far as the halo reaches. */
 const REACH = 96;
@@ -502,6 +505,15 @@ vec4 shade(ivec2 at, int depth) {
         }
         cell.rgb = clamp(cell.rgb * (over == 0 ? ${DEPTH.top.toFixed(2)} : 1.06 - ${DEPTH.step.toFixed(3)} * float(over)), 0.0, 1.0);
     }
+    // a grain or a block with more of the world over it is a little darker: piles and walls have depth
+    if ((mode & 14u) == 0u && cell.a > 0.5 && depth > 3) {
+        float over = 0.0;
+        for (int k = 0; k < 4; k++) {
+            int up = 2 << k;
+            if (at.y - up >= 0 && texelFetch(cells, ivec2(at.x, at.y - up), 0).r != 0u) over += 1.0;
+        }
+        cell.rgb *= 1.0 - ${DEPTH.buried.toFixed(3)} * over;
+    }
     if ((mode & 16u) != 0u && (raw.a >> 4u) != 0u) {
         // spray: paler the faster it falls, and only as far as it is loose: a drop with air all round
         // it is spray, the edge of a falling body is flecked with it, and the inside of one is water
@@ -574,9 +586,33 @@ void main() {
     // the light falls on the grains near fire and lava, and glows more strongly in the air round them
     // (on a cell that gives the light itself, less of it, so lava shows its own color and grain and is
     // not washed out to one flat glare)
-    vec3 lit = texture(light, uv).rgb * glow * (1.0 + ${GLOW_AIR.toFixed(2)} * (1.0 - sharp.a)) * (1.0 - ${SELF_LIT.toFixed(2)} * giving);
+    // Shadows: from here toward where the light comes from (up the slope of the light gathered from fire
+    // and lava), a few steps; where a solid, a grain or a liquid stands in the way, the light is mostly
+    // blocked, so a wall throws a shadow away from a fire. Only as the cells are kept, not turned.
+    float shadow = 1.0;
+    if (glow > 0.0 && turn == 0) {
+        vec2 across = vec2(${SHADOW.step.toFixed(1)}, 0.0) / grid, down = vec2(0.0, ${SHADOW.step.toFixed(1)}) / grid;
+        // near and far light together, so a shadow falls as far as the light reaches
+        vec3 one = vec3(1.0);
+        float lx = dot(texture(light, uv + across).rgb - texture(light, uv - across).rgb + texture(far, uv + across * 4.0).rgb - texture(far, uv - across * 4.0).rgb, one);
+        float ly = dot(texture(light, uv + down).rgb - texture(light, uv - down).rgb + texture(far, uv + down * 4.0).rgb - texture(far, uv - down * 4.0).rgb, one);
+        if (abs(lx) + abs(ly) > ${SHADOW.slope.toFixed(4)}) {
+            vec2 toward = normalize(vec2(lx, ly));
+            float blocked = 0.0;
+            for (int k = 1; k <= ${SHADOW.steps}; k++) {
+                vec2 p = inside + toward * float(k) * ${SHADOW.step.toFixed(1)};
+                if (p.x < 0.0 || p.y < 0.0 || p.x >= float(size.x) || p.y >= float(size.y)) break;
+                uint m;
+                vec4 c = colorOf(texelFetch(cells, kept(ivec2(int(p.x), size.y - 1 - int(p.y))), 0), m);
+                if (c.a > 0.5 && (m & 6u) == 0u) blocked += 1.0;
+                if (blocked >= 2.0) break;
+            }
+            shadow = 1.0 - ${SHADOW.strength.toFixed(2)} * min(blocked / 2.0, 1.0);
+        }
+    }
+    vec3 lit = texture(light, uv).rgb * glow * shadow * (1.0 + ${GLOW_AIR.toFixed(2)} * (1.0 - sharp.a)) * (1.0 - ${SELF_LIT.toFixed(2)} * giving);
     // and, far wider and fainter, on everything round a fire
-    lit += texture(far, uv).rgb * glow * ${HALO.strength.toFixed(2)};
+    lit += texture(far, uv).rgb * glow * ${HALO.strength.toFixed(2)} * (0.4 + 0.6 * shadow);
     out4.rgb = min(out4.rgb + lit * (1.0 - melted), 1.0);
     // light over empty cells is kept a color the page can blend: as opaque as it is bright
     out4.a = max(out4.a, max(out4.r, max(out4.g, out4.b)));

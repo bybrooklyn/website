@@ -2186,3 +2186,13 @@ Their colors were picked to pass the test that every two materials differ; the d
 (wet dirt, rock, stone), and gas, drawn as haze, is not compared with grains and solids, as cloud is not.
 On the page: one stroke lights a whole beam, the coal catches and glows, a gunpowder trail burns along
 toward a heap of sand, and a cup of gas goes up in a sheet of flame and is gone in a few seconds.
+
+## Shadows and depth, 28 November
+
+Fire and lava cast shadows (`cells.ts`, `SHADOW`): from each point the shader looks toward where the
+light comes from, up the slope of the near and far light together, up to 14 steps of 3 cells; where two
+solids, grains or liquids stand in the way the light is mostly blocked (85 per cent), so the far side of
+a wall by a lava pool is dark where its near side glows. Only with the world unturned. The far halo is
+stronger (4.5, was 2.2). A grain or block is darker by 4.5 per cent for each of four looks above it (2,
+4, 8 and 16 cells) that finds something, so a heap, a pile or a wall has depth inside it. The light of
+fire and lava still reaches only some tens of cells; how far it should reach is for the owner to judge.
