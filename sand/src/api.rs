@@ -278,6 +278,19 @@ pub extern "C" fn set_sleeping(on: u32) {
     }
 }
 
+/// Makes the world `width` by `height`, no smaller than it is, everything in it kept on the same floor,
+/// in the middle across (`World::grow`). Gives 1, or 0 for a size it will not make (each side to 4096).
+#[unsafe(no_mangle)]
+pub extern "C" fn grow(width: u32, height: u32) -> u32 {
+    if width > 4096 || height > 4096 {
+        return 0;
+    }
+    world().map_or(0, |world| {
+        world.grow(width as i32, height as i32);
+        1
+    })
+}
+
 /// Whether water goes up into the air off what lies open, as weather (1), or not (0, as a world is made).
 #[unsafe(no_mangle)]
 pub extern "C" fn set_weather(on: u32) {

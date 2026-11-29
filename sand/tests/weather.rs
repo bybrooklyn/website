@@ -8,16 +8,31 @@ fn all(world: &World) -> usize {
 }
 
 #[test]
-fn a_lake_open_to_the_sky_makes_clouds_high_up_and_none_of_its_water_is_lost() {
+fn a_warm_lake_open_to_the_sky_makes_clouds_high_up_and_none_of_its_water_is_lost() {
     let mut world = World::new(200, 150, 4);
     world.weathering = true;
     world.paint(STONE, 0, 149, 199, 149, 0, 100, false);
     for y in 125..149 {
         world.paint(WATER, 0, y, 199, y, 0, 100, false);
     }
-    let water = all(&world);
-    for _ in 0..12000 {
+    // warmed: water at room temperature does not go up
+    for _ in 0..12000 / 3 {
         world.step();
+    }
+    assert_eq!(world.count(VAPOUR) + world.count(CLOUD), 0, "cool water lies as it is");
+    let water = all(&world);
+    // kept warm, as by a fire or lava under it
+    for _ in 0..24 {
+        for y in 100..149 {
+            for x in 0..200 {
+                if world.at(x, y) == WATER {
+                    world.set_temperature(x, y, 75);
+                }
+            }
+        }
+        for _ in 0..500 {
+            world.step();
+        }
     }
     let rows: Vec<i32> = (0..150).filter(|&y| (0..200).any(|x| world.at(x, y) == CLOUD)).collect();
     println!("after 12,000 steps: {} cloud in rows {:?} to {:?}, {} vapour", world.count(CLOUD), rows.first(), rows.last(), world.count(VAPOUR));

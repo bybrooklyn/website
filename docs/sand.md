@@ -2214,3 +2214,36 @@ cent and one open below shaded by 30; 3 painterly, the bevel with slow patches o
 twice the depth inside heaps. Pictures of one scene in each went to the owner to choose.
 
 The owner chose the look as it is (0), so the switch is taken out again.
+
+## The owner's play of 28 November evening, and what was changed
+
+She asked for the light to reach farther and the world to grow with the window, and then found: the
+effects looking wrong, fire laggy and things laggy too quickly, water skipping and stopping for split
+seconds, falling sand colliding and falling slowly in a dense cap (with a picture), clouds rigid where
+they reach their base, water not looking good yet, and water evaporating when it should only when heated.
+
+- Light: the far halo is worked out on a picture half the size it was (an eighth of the cells each way)
+  and up to 240 cells past the view (`REACH`, was 96), so the light of fire and lava reaches about twice
+  as far. Spacing its blur's samples apart, the first try, drew it in bands, which looked wrong; at one
+  apart it is smooth. Shadows are looked for only where there is light (`SHADOW.least`), in 8 looks of 4.
+- The window: a world is grown when the window grows past it (`World::grow`, `grow`), everything in it
+  kept on the same floor, in the middle across, the view moved with it; what was kept to undo goes, as
+  when the world is turned. On the page a world of 523 by 532 grew to 1004 by 828 with its heap in place.
+- Lag: measured in the debug readout (`?debug`, which now says how much of a frame was drawing), a busy
+  world (a lake, a burning beam, lava poured into the lake, a cloud) took 9.9 ms a frame against a budget
+  of 9, nearly all of it stepping, so steps were let go: the skipping. Natively that world took 4.5 ms a
+  step: the lava boiling the lake 1.9, the cloud 0.9, the fire 0.65, levelling every step 1.1. Levelling
+  now runs every other step (`EVERY` 2), and a cell deep in a cloud with cloud on every side does nothing:
+  3.8 ms. What moves on its own (sheen, shimmer, glints) is drawn again every third frame when nothing
+  else changed (`LIVING_EVERY`), so a still world with water costs a third of what it did to draw.
+- Falling sand: a grain whose support had fell on ahead of it stepped aside into the air beside it
+  whatever its speed, so a pour falling through the air crawled two or three cells a step in a dense cap.
+  Now only a grain still slow (speed 6 or less, `ASIDE_SLOWER`) steps aside, as a pillar's face must to
+  come down; a pour that has gathered speed falls on. Measured: the top of a pour 60 steps after it was
+  let go is at row 274, where it was at 91.
+- Clouds: the cloud base rises and falls by up to 5 cells in swells 40 columns apart that drift (`base`),
+  so their undersides undulate.
+- Evaporation: only water warmer than 50 goes up (`EVAPORATE_FROM`), the warmer the more often; water at
+  room temperature lies as it is. One cell in 256 is looked at a step (was 768), so warmed water goes
+  up promptly, and vapour cools toward room temperature as it rises, 2 a step, so it can be cloud.
+- A gunpowder trail is a quarter burned a third of a second after it is lit.

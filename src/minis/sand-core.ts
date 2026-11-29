@@ -74,6 +74,7 @@ export type ToCore =
     | { t: "still" }
     | { t: "hold"; hold?: Hold }
     | { t: "turn" }
+    | { t: "grow"; columns: number; rows: number }
     | { t: "shake"; steps: number; by: number }
     | { t: "keep" }
     | { t: "back"; redo: boolean }
@@ -101,15 +102,16 @@ export interface Stats {
     shaking: number;
     /** Whether the world holds anything drawn as moving on its own (oil's sheen). */
     living: boolean;
-    /** How long the stepping and the drawing took, in milliseconds. */
+    /** How long the stepping and the drawing took, in milliseconds, and of that the drawing. */
     took: number;
+    drew: number;
 }
 
 /** What the core tells the page. */
 export type FromCore =
     | { t: "ready"; materials: Material[]; drawn: boolean }
     | { t: "failed"; why: string }
-    | { t: "made"; why: "make" | "open" | "turn"; columns: number; rows: number; gust: number; gusts: number; palette: Uint8Array }
+    | { t: "made"; why: "make" | "open" | "turn" | "grow"; columns: number; rows: number; gust: number; gusts: number; palette: Uint8Array }
     | { t: "frame"; stats: Stats; winds?: Int8Array }
     | { t: "flooded"; id: number; filled: number }
     | { t: "tokens"; id: number; tokens: Uint8Array; width: number; height: number };
@@ -179,7 +181,7 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
         hold = undefined;
         return true;
     };
-    const made = (why: "make" | "open" | "turn", of: Engine) => send({ t: "made", why, columns: of.width(), rows: of.height(), gust: of.gust(), gusts: of.gusts(), palette: palette!.slice() });
+    const made = (why: "make" | "open" | "turn" | "grow", of: Engine) => send({ t: "made", why, columns: of.width(), rows: of.height(), gust: of.gust(), gusts: of.gusts(), palette: palette!.slice() });
 
     /** What a brush held still does before a step. */
     const pour = (of: Engine) => {
@@ -334,6 +336,15 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                 hold = undefined;
                 past.length = future.length = 0;
                 return made("turn", of);
+            case "grow":
+                // the window grew past the world: it is made as large, all in it kept on the same floor; what
+                // was kept to undo was of the smaller world, and goes, as when the world is turned
+                if (message.columns <= of.width() && message.rows <= of.height()) return;
+                if (!of.grow(message.columns, message.rows)) return;
+                look(of);
+                fresh = blown = checkLiving = true;
+                past.length = future.length = 0;
+                return made("grow", of);
             case "shake":
                 shaking = message.steps;
                 shakes = message.by;
@@ -403,13 +414,15 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     if (owed > 1 / STEPS_PER_SECOND - 1e-6) owed = 0;
                 }
                 if (taken > 0) checkLiving = true;
+                const drawing = performance.now();
                 draw(of);
+                const drew = performance.now() - drawing;
                 let winds: Int8Array | undefined;
                 if (blown) {
                     winds = new Int8Array(of.memory.buffer, of.winds(), of.gusts() * Math.ceil(of.height() / of.gust()) * 2).slice();
                     blown = false;
                 }
-                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0, of.heard(2) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, living, took: performance.now() - began };
+                const stats: Stats = { taken, awake: of.awake(), heard: [of.heard(0) >>> 0, of.heard(1) >>> 0, of.heard(2) >>> 0], windy: of.windy(), steps: of.steps(), past: past.length, future: future.length, shaking, living, took: performance.now() - began, drew };
                 return send({ t: "frame", stats, winds }, winds ? [winds.buffer] : undefined);
             }
         }

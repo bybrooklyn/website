@@ -24,12 +24,12 @@ fn a_trail_of_gunpowder_burns_along_like_a_fuse_and_flings_sand() {
     }
     let powder = world.count(GUNPOWDER);
     world.paint(FIRE, 20, 68, 20, 68, 0, 100, false);
-    // a cell a step or so: a second in, it is part way along
-    for _ in 0..60 {
+    // a few cells a step: a third of a second in, it is part way along
+    for _ in 0..20 {
         world.step();
     }
     let left = world.count(GUNPOWDER);
-    println!("a second in: {left} of {powder} gunpowder left");
+    println!("a third of a second in: {left} of {powder} gunpowder left");
     assert!(left > powder / 10 && left < powder * 9 / 10, "it burns along, not all at once");
     let mut high = 0;
     for _ in 0..240 {

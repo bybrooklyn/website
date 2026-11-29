@@ -79,6 +79,9 @@ const COLUMN: i32 = 32;
 const DECK: i32 = 20;
 /// How many steps the breeze blows one way before it turns (`breeze`).
 const BREEZE: u64 = 2400;
+/// How far the cloud base rises and falls along the sky, and how many columns apart its swells are (`base`).
+const BASE_WAVE: i32 = 5;
+const BASE_SWELL: u64 = 40;
 /// How deep a cloud a cell rising into it from beneath goes up through to its top (`rise`).
 const CLOUD_THROUGH: i32 = 96;
 /// How thick a cloud is counted over a cell of its underside, and how thick it must be before more than a
@@ -100,7 +103,9 @@ const BLAST: i32 = 5;
 /// How much a stroke of the fire brush warms what it passes over and cannot light (`pour`).
 const FIRE_WARMS: u8 = 40;
 /// One cell of the world in this many is looked at each step for water to go up off it (`weather`).
-const EVAPORATE: u32 = 768;
+const EVAPORATE: u32 = 256;
+/// How warm water must be before any of it goes up as vapour (`weather`): above room temperature (40).
+const EVAPORATE_FROM: u32 = 50;
 /// How much colder the air is at the top of the sky than at the floor (`lapse`).
 const LAPSE: i32 = 30;
 /// Vapour this cold, after the lapse, is cloud; beside cloud, this much warmer will do (`vapour`).
@@ -110,6 +115,9 @@ const DEW_BESIDE: i32 = 6;
 const THERMAL: u64 = 96;
 /// How many cells of open sky a rising cloud's cell climbs a step at most (`rise`).
 const CLOUD_RISES: i32 = 3;
+/// The fastest a grain whose support has just fallen away may be and still step aside into the air
+/// beside it rather than follow (`fall`): a pillar's face comes away; a pour in the air falls on.
+const ASIDE_SLOWER: u32 = 6;
 /// Marks a cell found its level by being let go into the air, before its speed is known.
 const POURED: u32 = u32::MAX;
 /// The most cells a grain slides down a slope in one step, however fast it came: a grain that
@@ -847,7 +855,11 @@ impl World {
             // rise through it whole, as a bubble with a plug of sand coming down over it, but spreads
             // as it rises, and the ground above sinks in a wide dip. Sand let go in a block comes
             // apart as it falls in the same way.
-            if p.kind == Kind::Powder && material(below) == EMPTY && clock_of(below) == self.clock {
+            // (Only a grain still slow: one already falling fast, its support having fallen on ahead of it,
+            // follows it down. Stepping aside whenever there was air beside it, a falling pour crawled
+            // two or three cells a step in a dense cap over the rest, and stretched as it fell: the owner,
+            // 28 Nov 2026.)
+            if p.kind == Kind::Powder && speed <= ASIDE_SLOWER && material(below) == EMPTY && clock_of(below) == self.clock {
                 // Its support went this step. Where there is open air beside it, it goes out into
                 // that and not down after its support: so the face of a pillar comes away all along
                 // its height at once. Following its support down, a column moved one cell a step and
@@ -1584,7 +1596,7 @@ impl World {
         let breeze = self.breeze(y);
         let open = |to: usize| self.rises_into(p.density, self.cell_at(to));
         let touches = |to: usize, from: usize| [to - 1, to + 1, to - s, to + s].iter().any(|&n| n != from && material(self.cell_at(n)) == own);
-        let base = self.height * DECK / 100;
+        let base = self.base(x);
         // A cell of cloud with no more than one other beside it, a wisp, goes back to vapour now and then,
         // and the vapour joins the next cloud it meets: so wisps fade and clouds grow, apart, rather than
         // spreading into one thin sheet.
@@ -1627,6 +1639,17 @@ impl World {
             }
         }
         self.stay(x, y);
+    }
+
+    /// The cloud base over column `x`: a fifth of the way down the sky (`DECK`), higher and lower by up to
+    /// `BASE_WAVE` cells in gentle swells some `BASE_SWELL` columns across that drift slowly along, so the
+    /// undersides of clouds undulate rather than lying on one ruled line.
+    fn base(&self, x: i32) -> i32 {
+        let along = x as u64 + self.steps / 40;
+        let (cell, into) = (along / BASE_SWELL, (along % BASE_SWELL) as i32);
+        let at = |k: u64| (chance(self.seed ^ 0xba5e, k, 0) % (2 * BASE_WAVE as u32 + 1)) as i32 - BASE_WAVE;
+        let (a, b) = (at(cell), at(cell + 1));
+        self.height * DECK / 100 + a + (b - a) * into / BASE_SWELL as i32
     }
 
     /// Which way the breeze blows at row `y`: one way or the other, turning about every forty seconds,
@@ -1703,8 +1726,8 @@ impl World {
 
     /// Water goes up into the air off what lies open to the sky: a few cells of the world, picked by
     /// chance each step (one in `EVAPORATE` of them), and of those, water with air over it trades places
-    /// with the air as vapour, its heat with it. Picking few, a lake asleep stays asleep but where a cell
-    /// is picked, and a puddle in the open is gone in a minute or so; cold water goes seldom.
+    /// with the air as vapour, its heat with it, if it is warm (`EVAPORATE_FROM`). Picking few, a lake
+    /// asleep stays asleep but where a cell is picked.
     fn weather(&mut self) {
         let cells = (self.width * self.height) as u32;
         let picks = cells / EVAPORATE + 1;
@@ -1718,7 +1741,10 @@ impl World {
             }
             let at = self.index(x, y);
             let (cell, above) = (self.cell_at(at), self.cell_at(at - s));
-            if material(cell) != crate::materials::WATER || material(above) != EMPTY || (temperature(cell) < ROOM && (roll >> 28) != 0) {
+            // only water that is warmed: at room temperature it lies as it is (the owner, 28 Nov 2026), and the
+            // warmer it is the more often it goes, every time it is picked from 30 above warming
+            let warm = temperature(cell) as u32;
+            if material(cell) != crate::materials::WATER || material(above) != EMPTY || warm < EVAPORATE_FROM || ((roll >> 24) & 31) > warm - EVAPORATE_FROM {
                 continue;
             }
             self.cells[at - s] = crate::materials::VAPOUR as u32 | (cell & 0x00ff_0000) | self.clock << 24;
@@ -1758,7 +1784,7 @@ impl World {
         let becomes = if !self.thermal(x) {
             // high in the sky but not over a thermal, it drifts along with the breeze until it is over one,
             // where it is cloud; lower, it rises as a gas
-            if y > self.height * DECK / 100 {
+            if y > self.base(x) {
                 return false;
             }
             let side = self.breeze(y);
@@ -1853,7 +1879,13 @@ impl World {
                     return;
                 }
             }
-            if y <= self.height * DECK / 100 {
+            if y <= self.base(x) {
+                // deep inside a cloud, with cloud on every side, there is nothing for a cell to do
+                let own = material(self.cell_at(at));
+                if [at - 1, at + 1, at - s, at + s].iter().all(|&n| material(self.cell_at(n)) == own) {
+                    self.stay(x, y);
+                    return;
+                }
                 self.billow(at, x, y, p, roll);
                 return;
             }
@@ -1872,7 +1904,7 @@ impl World {
             // and up to `CLOUD_RISES` cells through the open sky over that: the first always, onto the top
             // of the cloud above it even where that is over the base, and more only below the base
             let mut risen = 0;
-            while risen < CLOUD_RISES && (risen == 0 || y - through - risen - 1 >= self.height * DECK / 100) && self.rises_into(p.density, self.cell_at(top - s)) {
+            while risen < CLOUD_RISES && (risen == 0 || y - through - risen - 1 >= self.base(x)) && self.rises_into(p.density, self.cell_at(top - s)) {
                 top -= s;
                 risen += 1;
             }
@@ -2208,6 +2240,49 @@ impl World {
         next.set_edges(self.edges);
         next.touch(0, 0, high - 1, wide - 1);
         next.warmed(0, 0, high - 1, wide - 1);
+        *self = next;
+    }
+
+    /// Makes the world `wide` by `high`, no smaller than it is, with everything in it kept: set on the same
+    /// floor, in the middle across, the wind with it, and the new room either side and above it empty.
+    /// For a window grown larger than the world it was made for.
+    pub fn grow(&mut self, wide: i32, high: i32) {
+        let (wide, high) = (wide.max(self.width), high.max(self.height));
+        if (wide, high) == (self.width, self.height) {
+            return;
+        }
+        let (dx, dy) = ((wide - self.width) / 2, high - self.height);
+        let mut next = World::new(wide, high, self.seed);
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let to = next.index(x + dx, y + dy);
+                next.cells[to] = self.cell_at(self.index(x, y)) & 0x00ff_ffff;
+            }
+        }
+        for by in 0..(high + GUST - 1) / GUST {
+            for bx in 0..next.gusts {
+                let (cx, cy) = (bx * GUST + GUST / 2 - dx, by * GUST + GUST / 2 - dy);
+                if cx >= 0 && cy >= 0 && cx < self.width && cy < self.height {
+                    let (right, down) = self.wind(cx, cy);
+                    next.winds[(by * next.gusts + bx) as usize] = [right as i8, down as i8];
+                }
+            }
+        }
+        next.levelled = self.levelled;
+        next.levelling = self.levelling;
+        next.weathering = self.weathering;
+        next.struck = self.struck;
+        next.parts = self.parts;
+        next.part = self.part;
+        next.parts_next = self.parts_next;
+        next.steps = self.steps;
+        next.strokes = self.strokes + 1;
+        next.sleeping = self.sleeping;
+        next.order = self.order;
+        next.fired = core::mem::take(&mut self.fired);
+        next.set_edges(self.edges);
+        next.touch(0, 0, wide - 1, high - 1);
+        next.warmed(0, 0, wide - 1, high - 1);
         *self = next;
     }
 

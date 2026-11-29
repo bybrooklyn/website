@@ -25,10 +25,11 @@ const PER_BODY: usize = 256;
 /// How many a body of gas moves in one. Nearly every cell of a cloud of steam has air beside it, so
 /// each is weighed for a place among these, and the weighing grows with how many are kept.
 const PER_GAS: usize = 64;
-/// The pass runs one step in this many, over everything that has changed since it last ran. It
-/// runs every step: at one in eight, oil held over a pool stood as a long slope until seconds after
-/// the brush let go, and it costs about a fifth of a millisecond a step in the flood film.
-const EVERY: u64 = 1;
+/// The pass runs one step in this many, over everything that has changed since it last ran. At one in
+/// eight, oil held over a pool stood as a long slope until seconds after the brush let go; every step,
+/// a lake being rained on cost a millisecond a step (measured on 28 Nov 2026); every other step is both
+/// flat enough and cheap enough.
+const EVERY: u64 = 2;
 /// A gas is looked at every step, as it always was: it has no rule of its own that gathers it under a
 /// lid, as a liquid has one that levels it in the open, and it is this pass that carries a body of
 /// steam upward as fast as it rises (at one step in two, half as much steam left the brush and a

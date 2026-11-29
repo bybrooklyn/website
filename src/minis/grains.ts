@@ -27,6 +27,7 @@ export interface Engine {
     set_levelling(on: number): void;
     set_slow(parts: number): void;
     set_weather(on: number): void;
+    grow(width: number, height: number): number;
     part(): number;
     rewritten(fresh: number): void;
     clear(): void;

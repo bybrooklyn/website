@@ -48,6 +48,8 @@ const KIND_GROUPS: [string, Material["kind"][]][] = [
 ];
 /** The column's groups that fold away behind their words, in the order their words stand on their line. */
 const FOLDS = ["world", "view", "forces", "share", "about"] as const;
+/** How long after the window stops growing the world grows to fill it, in milliseconds. */
+const GROW_AFTER = 300;
 /** Which way things fall, for each quarter the world has been turned; and how many steps a shake lasts and how far it throws a grain. */
 const FALLS = ["down", "left", "up", "right"] as const;
 const SHAKE = { steps: 20, by: 3 };
@@ -84,7 +86,7 @@ export default function sand(m: Mote): Scene {
     /** The world as the core has made it: its size as it is kept, and the size of a block of the wind's field and how many there are across. */
     let world: { columns: number; rows: number; gust: number; gusts: number } | undefined;
     /** What the world was doing at the last frame the core sent, and the wind's field as it last sent it. */
-    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, living: false, took: 0 };
+    let stats: Stats = { taken: 0, awake: 0, heard: [0, 0, 0], windy: 0, steps: 0, past: 0, future: 0, shaking: 0, living: false, took: 0, drew: 0 };
     let winds: Int8Array | undefined;
     /** Aborted in `destroy` to take down every listener this scene adds. */
     const stop = new AbortController();
@@ -208,9 +210,20 @@ export default function sand(m: Mote): Scene {
         seen();
         m.wake();
     };
+    let growing: ReturnType<typeof setTimeout> | undefined;
     const fit = () => {
         [wide, high] = [m.canvas.width, m.canvas.height];
         tell({ t: "size", width: wide, height: high });
+        // a window grown past the world grows the world, once the resizing has stopped
+        if (world && !m.preview && !linked && turned === 0) {
+            const wanted = worldSize(wide / base(), high / base());
+            if (wanted.columns > world.columns || wanted.rows > world.rows) {
+                clearTimeout(growing);
+                growing = setTimeout(() => {
+                    if (world) tell({ t: "grow", columns: Math.max(wanted.columns, world.columns), rows: Math.max(wanted.rows, world.rows) });
+                }, GROW_AFTER);
+            }
+        }
         // laid exactly under the canvas that takes the pointer, wherever the stage's grid puts it
         const host = m.canvas.parentElement!;
         const [inside, around] = [m.canvas.getBoundingClientRect(), host.getBoundingClientRect()];
@@ -758,10 +771,12 @@ export default function sand(m: Mote): Scene {
             });
         } else if (message.t === "made") {
             const first = !palette;
+            // grown: what was in view stays in view, moved as the world's floor and middle moved
+            if (message.why === "grow" && world) view = { ...view, x: view.x + Math.floor((message.columns - world.columns) / 2), y: view.y + (message.rows - world.rows) };
             world = { columns: message.columns, rows: message.rows, gust: message.gust, gusts: message.gusts };
             palette = message.palette;
             glide = undefined;
-            turned = message.why === "turn" ? (turned + 1) % FALLS.length : 0;
+            turned = message.why === "turn" ? (turned + 1) % FALLS.length : message.why === "grow" ? turned : 0;
             if (first && !m.preview) panel();
             // a new world is seen from its floor, in the middle, a CSS pixel to a cell
             if (message.why === "make") view = { x: message.columns / 2, y: message.rows, zoom: base() };
@@ -1086,12 +1101,13 @@ export default function sand(m: Mote): Scene {
             if (name === "action") setPaused(!paused);
         },
         resting: () => !m.preview && (!world || (pouring === undefined && !glide && !note && moving.size === 0 && !waiting && !dirty && !single && (paused || (stats.shaking === 0 && stats.awake === 0 && !(stats.living && !calm()))))),
-        debug: () => (world ? [`steps ${stats.steps}`, `awake chunks ${stats.awake}`, `world ${world.columns} by ${world.rows}`, `a cell is ${view.zoom.toFixed(2)} pixels`, `a frame of the world took ${stats.took.toFixed(1)} ms${worker ? ", in a worker" : ""}`] : []),
+        debug: () => (world ? [`steps ${stats.steps}`, `awake chunks ${stats.awake}`, `world ${world.columns} by ${world.rows}`, `a cell is ${view.zoom.toFixed(2)} pixels`, `a frame of the world took ${stats.took.toFixed(1)} ms${worker ? ", in a worker" : ""}, ${stats.drew.toFixed(1)} of it drawing`] : []),
         destroy() {
             stop.abort();
             boxObserver?.disconnect();
             for (const timer of timers.values()) clearTimeout(timer);
             timers.clear();
+            clearTimeout(growing);
             cancelAnswers();
             sound?.dispose();
             post({ t: "end" });

@@ -104,17 +104,17 @@ const DEPTH = { cells: 12, top: 1.3, step: 0.03, buried: 0.045 };
 /** Still water's life: how bright the glints running along its top are, and the shimmer just under it. */
 const WATER_LIGHT = { glint: 0.4, shimmer: 0.06 };
 
-/** Shadows from fire and lava: how many cells apart the looks toward the light are and how many there are, how steep the light must be to cast one, and how much of the light a shadow takes. */
-const SHADOW = { step: 3, steps: 14, slope: 0.0005, strength: 0.85 };
+/** Shadows from fire and lava: how many cells apart the looks toward the light are and how many there are, how steep the light must be to cast one, how much of the light a shadow takes, and how little light there may be where none is looked for. */
+const SHADOW = { step: 4, steps: 8, slope: 0.0005, strength: 0.85, least: 0.012 };
 
 /** How much more strongly light shows in empty air than on a grain: the glow round flames and lava. */
 export const GLOW_AIR = 1.2;
 
-/** How strongly the wide halo is added, and how many times smaller than the near glow's picture its picture is each way. */
-export const HALO = { strength: 4.5, smaller: 4 };
+/** How strongly the wide halo is added, how many times smaller than the near glow's picture its picture is each way, and how many of its texels apart its blur samples, so it reaches far. */
+export const HALO = { strength: 4, smaller: 8, spread: 1 };
 
 /** How many cells past what the canvas shows the light and haze are worked out, as far as the halo reaches. */
-const REACH = 96;
+const REACH = 240;
 
 /**
  * A fire is drawn as one body, not flame by flame. Its flames are gathered, by how hot each is, into a
@@ -356,6 +356,9 @@ void main() {
     lightOut = l;
     softOut = s;
 }`;
+
+/** When nothing has changed, a grid with something moving on its own is drawn again every this many frames. */
+const LIVING_EVERY = 3;
 
 /** How many cells across and down are drawn together in one pixel at most, when the view is far out. */
 const TOGETHER = 4;
@@ -600,7 +603,9 @@ void main() {
     // and lava), a few steps; where a solid, a grain or a liquid stands in the way, the light is mostly
     // blocked, so a wall throws a shadow away from a fire. Only as the cells are kept, not turned.
     float shadow = 1.0;
-    if (glow > 0.0 && turn == 0) {
+    vec3 near = texture(light, uv).rgb, wide = texture(far, uv).rgb;
+    // only where there is light enough to shade: most of the picture has none, and is spared the looks
+    if (glow > 0.0 && turn == 0 && max(max(near.r, wide.r), max(near.g, wide.g)) > ${SHADOW.least.toFixed(3)}) {
         vec2 across = vec2(${SHADOW.step.toFixed(1)}, 0.0) / grid, down = vec2(0.0, ${SHADOW.step.toFixed(1)}) / grid;
         // near and far light together, so a shadow falls as far as the light reaches
         vec3 one = vec3(1.0);
@@ -679,6 +684,8 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
     let effects = false;
     /** Something besides the cells changed since the canvas was last drawn. */
     let stale = true;
+    /** Frames drawn with nothing changed, for what moves on its own (`LIVING_EVERY`). */
+    let idle = 0;
 
     /** Two pairs of half-sized pictures, light and haze, the blur going from one pair to the other and back. */
     interface Pair {
@@ -767,7 +774,10 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
         draw(bytes, stride, border, from, to) {
             if (!grid || !pairs || !fars) return;
             send(bytes, stride, border, from, to);
-            if (!stale && !this.living) return;
+            // what moves on its own (oil's sheen, lava's shimmer, water's glints) is drawn again every
+            // `LIVING_EVERY`th frame when nothing else changed: slow as it moves, that is smooth enough, and
+            // drawing the whole picture every frame for it alone made a still world cost as much as a busy one
+            if (!stale && (!this.living || ++idle % LIVING_EVERY !== 0)) return;
             const changed = stale;
             stale = false;
             g.bindVertexArray(empty);
@@ -808,7 +818,7 @@ export function cells(canvas: HTMLCanvasElement | OffscreenCanvas): Cells | unde
                 g.uniform1fv(blur.at("offsets"), offsets);
                 g.uniform1fv(blur.at("weights"), weights);
                 const [less, lower] = small();
-                for (const [source, target, way, size, smaller, tongues] of [[pairs[0], pairs[1], [1, 0], [wide, high], 2, 1], [pairs[1], pairs[0], [0, 1], [wide, high], 2, 1], [pairs[0], fars[1], [1, 0], [less, lower], 2 * HALO.smaller, 0], [fars[1], fars[0], [0, 1], [less, lower], 2 * HALO.smaller, 0]] as const) {
+                for (const [source, target, way, size, smaller, tongues] of [[pairs[0], pairs[1], [1, 0], [wide, high], 2, 1], [pairs[1], pairs[0], [0, 1], [wide, high], 2, 1], [pairs[0], fars[1], [HALO.spread, 0], [less, lower], 2 * HALO.smaller, 0], [fars[1], fars[0], [0, HALO.spread], [less, lower], 2 * HALO.smaller, 0]] as const) {
                     g.viewport(0, 0, size[0], size[1]);
                     cut(smaller, size[0], size[1]);
                     g.bindFramebuffer(g.FRAMEBUFFER, target.frame);
