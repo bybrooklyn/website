@@ -124,9 +124,10 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
     let at: Place | undefined;
     /** The material whose shade is a stripe's color, for keeping a world: pride sand. */
     let striped = 0;
-    /** Oil and lava, drawn moving on their own (oil's sheen, lava's shimmer); whether any is present and whether to look again. */
+    /** Oil, lava and water, drawn moving on their own (oil's sheen, lava's shimmer, water's glints); whether any is present and whether to look again. */
     let oil = -1;
     let lava = -1;
+    let water = -1;
     let living = false;
     let checkLiving = true;
     let looked = 0;
@@ -200,10 +201,10 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
 
     /** Sends the rows that changed to the graphics card and draws the grid. */
     const draw = (of: Engine) => {
-        // while there is oil or lava, drawn every frame, its sheen or shimmer moving; rechecked only after the world changes
+        // while there is oil, lava or water, drawn every frame, its sheen, shimmer or glints moving; rechecked only after the world changes
         if (checkLiving && (fresh || --looked <= 0)) {
             looked = 30;
-            living = (oil >= 0 && of.has(oil) !== 0) || (lava >= 0 && of.has(lava) !== 0);
+            living = [oil, lava, water].some((one) => one >= 0 && of.has(one) !== 0);
             checkLiving = false;
         }
         if (!grid || !at) return;
@@ -254,6 +255,7 @@ export function core(send: (message: FromCore, transfer?: Transferable[]) => voi
                     striped = offered.find((material) => material.striped)?.number ?? 0;
                     oil = offered.find((material) => material.name === "oil")?.number ?? -1;
                     lava = offered.find((material) => material.name === "lava")?.number ?? -1;
+                    water = offered.find((material) => material.name === "water")?.number ?? -1;
                     send({ t: "ready", materials: offered, drawn: Boolean(grid) });
                     const held = waiting ?? [];
                     waiting = undefined;

@@ -2196,3 +2196,11 @@ a wall by a lava pool is dark where its near side glows. Only with the world unt
 stronger (4.5, was 2.2). A grain or block is darker by 4.5 per cent for each of four looks above it (2,
 4, 8 and 16 cells) that finds something, so a heap, a pile or a wall has depth inside it. The light of
 fire and lava still reaches only some tens of cells; how far it should reach is for the owner to judge.
+
+## Still water alive, 28 November
+
+Still water was dead, nothing moving on it. Glints now run slowly along its top (two waves of
+different lengths, one each way, a brighter blue added where both are high, up to 0.4 at the top cell
+and half that under it), with a faint shimmer a few cells below (`WATER_LIGHT`), and the grid is drawn
+every frame while there is water, as for oil and lava. The page shows a still pool's top flat to the
+cell, the glints moving along it.

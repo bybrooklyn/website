@@ -101,6 +101,9 @@ const SHEEN = { body: 0.45, edge: 0.7, under: 0.8 };
 /** How many cells below its surface a deep cell darkens through, how much lighter its top cell is drawn, and how much darker a grain or block is for each of four looks above it (2, 4, 8 and 16 cells) that finds something there. */
 const DEPTH = { cells: 12, top: 1.3, step: 0.03, buried: 0.045 };
 
+/** Still water's life: how bright the glints running along its top are, and the shimmer just under it. */
+const WATER_LIGHT = { glint: 0.4, shimmer: 0.06 };
+
 /** Shadows from fire and lava: how many cells apart the looks toward the light are and how many there are, how steep the light must be to cast one, and how much of the light a shadow takes. */
 const SHADOW = { step: 3, steps: 14, slope: 0.0005, strength: 0.85 };
 
@@ -504,6 +507,13 @@ vec4 shade(ivec2 at, int depth) {
             over++;
         }
         cell.rgb = clamp(cell.rgb * (over == 0 ? ${DEPTH.top.toFixed(2)} : 1.06 - ${DEPTH.step.toFixed(3)} * float(over)), 0.0, 1.0);
+        // still water is alive: glints run slowly along its top, and a faint shimmer just under it
+        if ((mode & 64u) == 0u && over < 4) {
+            float x = float(at.x);
+            float run = sin(x * 0.11 + time * 1.3) * sin(x * 0.037 - time * 0.6 + 1.7);
+            float glint = over < 2 ? max(run, 0.0) * ${WATER_LIGHT.glint.toFixed(2)} / float(over + 1) : run * ${WATER_LIGHT.shimmer.toFixed(2)} / float(over);
+            cell.rgb = clamp(cell.rgb + vec3(0.55, 0.75, 1.0) * glint, 0.0, 1.0);
+        }
     }
     // a grain or a block with more of the world over it is a little darker: piles and walls have depth
     if ((mode & 14u) == 0u && cell.a > 0.5 && depth > 3) {
