@@ -2333,7 +2333,7 @@ body.quire-app {
 
 /* The top: two lines in one piece, on the site's column (--page and --gutter, as every page has
    them), whole and the same height as the page scrolls, with one rule under the full width. The
-   first line is the trail, "charlotte [flags] / mdQuire / the document's name", her name and flags
+   first line is the trail, "charlotte / mdQuire / the document's name", her name
    exactly where every page has them (the name's line 1.25 lines down at the column's left edge),
    then the menu words, and how saving stands at the right; everything on it is centred on the
    name's line. The second line is the tools. Both lines start and end on the same edges: a control's
@@ -2474,7 +2474,7 @@ body.quire-app,
 
 /* Where the trail, the menu words and the status no longer fit on one line, the menu words have a
    line of their own under the trail, sliding sideways under a finger when they do not fit. On a
-   narrow window the trail is the flags and the document's name, and the tools slide sideways too. */
+   narrow window the trail is her name and the document's name, and the tools slide sideways too. */
 @media (max-width: 60rem) {
     .quire-top-line {
         flex-wrap: wrap;
@@ -2511,7 +2511,7 @@ body.quire-app,
         height: var(--press);
     }
 
-    .quire-trail :is(.site-name, .quire-word, .quire-word-stroke) {
+    .quire-trail :is(.quire-word, .quire-word-stroke) {
         display: none;
     }
 

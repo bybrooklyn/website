@@ -94,7 +94,7 @@ body.opened:has(.strip:hover, .strip:focus-visible) .opened-panel {
 .opened-top {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 0.25rem 1.5rem;
     padding: calc(var(--line) * 0.8) var(--panel-gutter) 0;
 }

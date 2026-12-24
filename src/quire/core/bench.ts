@@ -48,7 +48,7 @@ export function word(text: string, press: (button: HTMLButtonElement) => void, q
 /** A group of the column: its small heading, if it has one, then what is in it. */
 export function group(heading: string | undefined, ...inside: Node[]): HTMLElement {
     const made = make("div", "quire-bench-group");
-    if (heading) made.append(make("h3", "quire-bench-heading", heading));
+    if (heading) made.append(make("h2", "quire-bench-heading", heading));
     made.append(...inside);
     return made;
 }

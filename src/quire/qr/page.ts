@@ -206,7 +206,6 @@ export function createQrPage(host: HTMLElement, options: PageOptions = {}) {
     const square = make("div", "quire-qr-box");
     square.tabIndex = 0;
     const codeView = make("div", "quire-qr-code");
-    codeView.setAttribute("role", "img");
     const ground = make("div", "quire-qr-ground");
     const throughImage = make("img", "quire-qr-through");
     throughImage.alt = "";
@@ -611,6 +610,8 @@ export function createQrPage(host: HTMLElement, options: PageOptions = {}) {
         if (!words) {
             shown = undefined;
             svgHolder.replaceChildren();
+            // a picture only while it shows a code; blank, its words are read as words
+            codeView.removeAttribute("role");
             codeView.removeAttribute("aria-label");
             empty.textContent = kind === "text" ? "Type a link or some text, and its code appears here." : kind === "wifi" ? "Type the network's name, and its code appears here." : "Fill in the form, and its code appears here.";
             say("");
@@ -629,6 +630,7 @@ export function createQrPage(host: HTMLElement, options: PageOptions = {}) {
         shown = { code, payload: words, look: drawnLook };
         const full = code.side + 2 * drawnLook.margin;
         svgHolder.innerHTML = drawSvg(code, drawnLook, { bare: true, id: "quire-qr-shown" });
+        codeView.setAttribute("role", "img");
         codeView.setAttribute("aria-label", `QR code holding: ${words}`);
         // the layers under and over the code: its ground, the picture behind it, the picture in its middle
         ground.style.background = drawnLook.ground ?? "";

@@ -11,10 +11,12 @@ interface Props {
 
 const { resume } = Astro.props;
 const { Content } = await render(resume);
+// A search result shows about 160 characters, so it gets the summary's first two sentences.
+const description = resume.data.summary.split(/(?<=\.)\s+/).slice(0, 2).join(" ");
 const plain = (url: string) => url.replace(/^https?:\/\//, "");
 ---
 
-<Base title="resume" description={resume.data.summary} unlisted={resume.data.draft}>
+<Base title="resume" description={description} unlisted={resume.data.draft}>
     <article class="resume">
         <header class="resume-head">
             <div>

@@ -1,12 +1,11 @@
 ---
 // mdQuire, the editor, filling the window under its top: one piece of two lines that stays whole
-// as the page scrolls. The first line is a trail, "charlotte [flags] / mdQuire / the document's
-// name", her name and flags exactly where every page of the site has them, then the menu words,
+// as the page scrolls. The first line is a trail, "charlotte / mdQuire / the document's
+// name", her name exactly where every page of the site has them, then the menu words,
 // and how saving stands at the right. The second line is the tools, in Google Docs' order. The
 // editor (src/quire/md/editor.ts) puts its parts into the places marked here. It is unlisted, and kept
 // out of search and the sitemap, until she says otherwise.
 import Document from "../layouts/Document.astro";
-import Flags from "../components/Flags.astro";
 import { site } from "../data/site";
 import "../styles/quire.css";
 import "../styles/quire-markdown.css";
@@ -21,7 +20,6 @@ import "../styles/quire-img.css";
                 <nav class="quire-trail" aria-label="Where you are">
                     <div class="site-id">
                         <a class="site-name" href="/">{site.name.toLowerCase()}</a>
-                        <Flags />
                     </div>
                     <span class="quire-stroke quire-word-stroke" aria-hidden="true">/</span>
                     <a class="quire-word" href="/mdquire/" aria-label="mdQuire: all documents">mdQuire</a>
@@ -35,6 +33,7 @@ import "../styles/quire-img.css";
         </div>
     </header>
     <main id="main" tabindex="-1">
+        <h1 class="unseen">mdQuire</h1>
         <div id="quire" class="quire-host"></div>
     </main>
 </Document>

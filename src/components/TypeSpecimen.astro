@@ -41,8 +41,9 @@ const characters = [
     <h3>Characters</h3>
     <div class="specimen-characters">{characters.map((line) => <p>{line}</p>)}</div>
 
-    <h3>Alternates</h3>
-    <table class="specimen-alternates">
+    <h3 id="specimen-alternates">Alternates</h3>
+    {/* on a narrow screen these scroll sideways, so the keyboard can reach them */}
+    <table class="specimen-alternates" aria-labelledby="specimen-alternates" tabindex="0">
         <thead>
             <tr>
                 <th>Set</th>
@@ -64,8 +65,8 @@ const characters = [
         </tbody>
     </table>
 
-    <h3>Against Fraunces</h3>
-    <table class="specimen-alternates">
+    <h3 id="specimen-fraunces">Against Fraunces</h3>
+    <table class="specimen-alternates" aria-labelledby="specimen-fraunces" tabindex="0">
         <thead>
             <tr>
                 <th>Letters</th>

@@ -3,7 +3,6 @@
 // page scrolls in a panel beside it. On phones and narrow windows there is no
 // strip: the trail at the top of the panel is the way back.
 import Document from "./Document.astro";
-import Flags from "../components/Flags.astro";
 import { site } from "../data/site";
 import type { ComponentProps } from "astro/types";
 
@@ -30,7 +29,6 @@ const { back, title, ...document } = Astro.props;
         <header class="opened-top">
             <div class="site-id">
                 <a class="site-name" href="/">{site.name.toLowerCase()}</a>
-                <Flags />
             </div>
             <nav class="trail" aria-label="Where you are">
                 <a href={back.href}>{back.label}</a>
@@ -51,11 +49,11 @@ const { back, title, ...document } = Astro.props;
         // page goes back to the home page, not to the blog's list. Moving between
         // opened pages keeps the place first come from.
         const strip = document.querySelector<HTMLAnchorElement>(".strip");
+        const elsewhere = (document.documentElement.dataset.opened ?? "").split(" ").filter(Boolean);
+        const isOpened = (path: string) => /^\/(blog|projects|minis|interests)\/[^/]+\/$/.test(path) || elsewhere.includes(path);
         try {
             const from = document.referrer ? new URL(document.referrer) : undefined;
-            const elsewhere = (document.documentElement.dataset.opened ?? "").split(" ").filter(Boolean);
-            const opened = (path: string) => /^\/(blog|projects|minis|interests)\/[^/]+\/$/.test(path) || elsewhere.includes(path);
-            if (from && from.origin === location.origin && !opened(from.pathname)) sessionStorage.setItem("opened-from", from.pathname);
+            if (from && from.origin === location.origin && !isOpened(from.pathname)) sessionStorage.setItem("opened-from", from.pathname);
             else if (!from || from.origin !== location.origin) sessionStorage.removeItem("opened-from");
             const place = sessionStorage.getItem("opened-from");
             // a path such as "//elsewhere.example/" would be read as another site's address
@@ -65,6 +63,22 @@ const { back, title, ...document } = Astro.props;
             }
         } catch {
             // No storage: back goes to the list, as written.
+        }
+
+        // Following the link would open that page anew, at its top. When it is the page this was
+        // opened from, go back through the history instead, which returns to the place left there.
+        for (const link of document.querySelectorAll<HTMLAnchorElement>(".strip, .trail a")) {
+            link.addEventListener("click", (event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const path = (url: string | null) => (url ? new URL(url).pathname : "");
+                const history = window.navigation;
+                if (!history?.currentEntry) return;
+                // past the opened pages moved between, to the page they were opened from
+                const from = history.entries().slice(0, history.currentEntry.index).findLast((entry) => !isOpened(path(entry.url)));
+                if (!from || path(from.url) !== link.pathname) return;
+                event.preventDefault();
+                history.traverseTo(from.key);
+            });
         }
     </script>
 </Document>

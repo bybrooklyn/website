@@ -1,11 +1,10 @@
 ---
 // imgQuire, the picture editor, in the same frame as mdQuire: a top of two lines, the trail
-// "charlotte [flags] / imgQuire / the document's name" with the menu words and how saving stands,
+// "charlotte / imgQuire / the document's name" with the menu words and how saving stands,
 // and under it the tools. It shares mdQuire's shelf: the same documents of both kinds, kept in the
 // same database, so a picture made here is on /mdquire/'s shelf too and the other way round. It is
 // unlisted, and kept out of search and the sitemap, until she says otherwise.
 import Document from "../layouts/Document.astro";
-import Flags from "../components/Flags.astro";
 import { site } from "../data/site";
 import "../styles/quire.css";
 import "../styles/quire-markdown.css";
@@ -20,7 +19,6 @@ import "../styles/quire-img.css";
                 <nav class="quire-trail" aria-label="Where you are">
                     <div class="site-id">
                         <a class="site-name" href="/">{site.name.toLowerCase()}</a>
-                        <Flags />
                     </div>
                     <span class="quire-stroke quire-word-stroke" aria-hidden="true">/</span>
                     <a class="quire-word" href="/imgquire/" aria-label="imgQuire: all documents">imgQuire</a>
@@ -34,6 +32,7 @@ import "../styles/quire-img.css";
         </div>
     </header>
     <main id="main" tabindex="-1">
+        <h1 class="unseen">imgQuire</h1>
         <div id="quire" class="quire-host"></div>
     </main>
 </Document>

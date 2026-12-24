@@ -170,7 +170,7 @@ export default function blocks(m: Mote): Blocks {
     // ---- the column to choose with, on a page (the list's small pile has none) ----
     if (typeof document !== "undefined" && !m.preview) {
         /** A group's heading. */
-        const group = (words: string) => el("h3", { class: "blocks-group", textContent: words });
+        const group = (words: string) => el("h2", { class: "blocks-group", textContent: words });
         const shapes = el("div", { class: "blocks-choices" });
         shapes.setAttribute("role", "radiogroup");
         shapes.setAttribute("aria-label", "Shape");

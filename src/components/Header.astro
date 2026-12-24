@@ -1,5 +1,4 @@
 ---
-import Flags from "./Flags.astro";
 import { nav, site } from "../data/site";
 import { getCollection } from "astro:content";
 import { visible } from "../lib/drafts";
@@ -26,7 +25,6 @@ const links = nav.filter((item) => !hidden.has(item.href));
 <header class="site-header">
     <div class="site-id">
         <a class="site-name" href="/">{site.name.toLowerCase()}</a>
-        <Flags />
     </div>
     <nav aria-label="Site">
         <ul>

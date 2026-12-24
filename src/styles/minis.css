@@ -1819,6 +1819,7 @@
     border-top: 0.0625rem solid var(--rule);
     font-size: 0.8rem;
     font-weight: 600;
+    line-height: var(--line);
     letter-spacing: 0.02em;
     color: var(--ink);
 }

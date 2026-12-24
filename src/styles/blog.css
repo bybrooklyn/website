@@ -190,32 +190,47 @@ body:not(.opened) .post {
     font-size: 0.95em;
 }
 
-.contents summary {
-    cursor: pointer;
+.contents-title {
     font-weight: 600;
     color: var(--muted);
-    list-style: none;
 }
 
-.contents summary::-webkit-details-marker {
-    display: none;
+.contents .contents-title button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
 }
 
 /* Narrow: the list is folded until the title is pressed. Without scripts it is simply shown. */
 @media (max-width: 71.99rem) {
-    .contents summary::before {
+    .contents .contents-title a {
+        display: none;
+    }
+
+    .contents-title button::before {
         content: "▸";
         display: inline-block;
         width: 1.1em;
     }
 
-    .contents.unfolded summary::before {
+    .contents.unfolded .contents-title button::before {
         content: "▾";
     }
 
     @media (scripting: none) {
-        .contents summary::before {
-            content: none;
+        .contents .contents-title button {
+            display: none;
+        }
+
+        .contents .contents-title a {
+            display: inline;
         }
     }
 }
@@ -252,13 +267,6 @@ body:not(.opened) .post {
     }
 }
 
-/* The page's title. Folded away on a narrow screen it is only the label that opens the list. */
-.contents summary a {
-    color: inherit;
-    text-decoration: none;
-    pointer-events: none;
-}
-
 .contents ol {
     margin: calc(var(--line) * 0.4) 0 0;
     padding: 0;
@@ -282,11 +290,6 @@ body:not(.opened) .post {
     color: var(--muted);
     text-decoration: none;
     line-height: 1.4;
-}
-
-/* the title in the fold's own line stays on that line, beside its triangle */
-.contents summary a {
-    display: inline;
 }
 
 .contents a:hover {
@@ -576,19 +579,13 @@ body:not(.opened) .post {
         display: none;
     }
 
-    .contents summary {
-        list-style: none;
-        cursor: default;
-        pointer-events: none;
-    }
-
     /* In the margin the list is always open, and the title leads back to the top. */
-    .contents summary a {
-        pointer-events: auto;
+    .contents .contents-title button {
+        display: none;
     }
 
-    .contents summary a:hover {
-        color: var(--ink);
+    .contents .contents-title a {
+        display: inline;
     }
 }
 

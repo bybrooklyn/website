@@ -2045,7 +2045,7 @@ export default function marbles(m: Mote): Scene {
         const goBuild = word("let a marble go", "Let a marble go", "Space", () => letGo());
         const keysBuild = word("keys", "Keys", "?", () => toggleKeys());
         sound?.button.addEventListener("click", () => tell());
-        const heading = (words: string) => el("h3", { class: "marbles-group", textContent: words });
+        const heading = (words: string) => el("h2", { class: "marbles-group", textContent: words });
         const line = (...tools: HTMLElement[]) => el("div", { class: "marbles-words" }, ...tools);
         /** Each fold in the column, one open at a time: opening one shuts the others back into their words. */
         const folds: { box: HTMLElement; open(from: HTMLElement, open?: boolean): boolean; shown(): boolean; from: () => HTMLElement }[] = [];

@@ -3,8 +3,8 @@
 // post, its sources and how to cite it. In the margin on a wide screen, where
 // it stays in view and marks the section being read. On a narrow one the
 // contents fold away above the text and the rest goes to the end. The fold is
-// done with a class, not by closing the <details>, so that the page is already
-// in its final shape when it is first drawn.
+// done with a class, so that the page is already in its final shape when it is
+// first drawn.
 import type { MarkdownHeading } from "astro";
 
 interface Props {
@@ -23,11 +23,13 @@ const headings = Astro.props.headings.filter((heading) => heading.depth === 2 ||
 <aside class="post-side">
     {
         headings.length > 1 && (
-            <details class="contents" open>
-                <summary>
+            <div class="contents">
+                {/* one of the two shows: the button that opens the list on a narrow screen, or in the margin the link back to the top */}
+                <div class="contents-title">
+                    <button type="button" aria-expanded="false" aria-controls="contents-list">{title}</button>
                     <a href="#main">{title}</a>
-                </summary>
-                <div class="fold">
+                </div>
+                <div class="fold" id="contents-list">
                     <div>
                         <ol>
                             {headings.map((heading) => (
@@ -38,7 +40,7 @@ const headings = Astro.props.headings.filter((heading) => heading.depth === 2 ||
                         </ol>
                     </div>
                 </div>
-            </details>
+            </div>
         )
     }
     {
@@ -157,17 +159,16 @@ const headings = Astro.props.headings.filter((heading) => heading.depth === 2 ||
         // the keyboard and of screen readers, as they were when it was simply not shown.
         const beside = matchMedia("(min-width: 72rem)");
         const fold = contents.querySelector<HTMLElement>(".fold");
+        const title = contents.querySelector<HTMLButtonElement>(".contents-title button");
         const unfold = (open: boolean) => {
+            title?.setAttribute("aria-expanded", String(open));
             contents.classList.toggle("unfolded", open);
             fold?.classList.toggle("open", open);
             if (fold) fold.inert = !open && !beside.matches;
         };
         unfold(false);
         beside.addEventListener("change", () => unfold(contents.classList.contains("unfolded")));
-        contents.querySelector("summary")?.addEventListener("click", (event) => {
-            event.preventDefault();
-            if (!beside.matches) unfold(!contents.classList.contains("unfolded"));
-        });
+        title?.addEventListener("click", () => unfold(!contents.classList.contains("unfolded")));
 
         const links = new Map<Element, HTMLAnchorElement>();
         for (const link of contents.querySelectorAll<HTMLAnchorElement>("ol a")) {

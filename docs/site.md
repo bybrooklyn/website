@@ -74,7 +74,7 @@ goes back there, and nothing simply appears (`STYLE.md`).
 - **Captions for photos.** Waiting.
 - **The 404 page** with blocks that fall (`minis.md`). Waiting.
 - **A public wiki** about the owner's projects and licensing, in the owner's words. Waiting.
-- **Accent colours from the two flags** the site already shows, quiet enough to be noticed only on a look,
+- **Accent colours from the two flags** (trans and lesbian), quiet enough to be noticed only on a look,
   optional and modular.
 - **More of the owner in the words and pages.** The owner's to write.
 - **A small project like pronouns.cc**, kept very simple.

@@ -446,7 +446,7 @@
     }
 
     /* what the keyboard or a scroll brings into view stops below the code, never under it */
-    .quire-qr .quire-bench-side :is(button, input, textarea, h3) {
+    .quire-qr .quire-bench-side :is(button, input, textarea, h2) {
         scroll-margin-top: calc(30svh + 6rem);
     }
 }

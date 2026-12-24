@@ -182,6 +182,50 @@ h1 + .lede,
     font-size: 1.3em;
     color: var(--ink);
     text-decoration: none;
+    /* Pointed at, the ink clears to show pools of color behind the letters, each drifting on its own path.
+       At rest there is nothing behind them, or it would fringe the letters; it goes once the ink is back. */
+    background-position: 0% 50%, 100% 0%, 50% 100%;
+    background-size: 220% 260%, 260% 220%, 240% 300%;
+    background-clip: text;
+    animation: name-flow 7s ease-in-out infinite alternate paused;
+    transition:
+        color 0.45s var(--ease),
+        background-color 0s 0.45s,
+        background-image 0s 0.45s allow-discrete;
+}
+
+.site-name:is(:hover, :focus-visible) {
+    color: transparent;
+    /* the trans flag's pink, with its white and its blue drifting over it */
+    background-color: #f5a9b8;
+    background-image:
+        radial-gradient(circle at 50% 50%, #fff, transparent 30%),
+        radial-gradient(circle at 70% 60%, #5bcefa 15%, transparent 55%),
+        radial-gradient(circle at 30% 40%, #5bcefa, transparent 45%);
+    animation-play-state: running;
+    transition: color 0.45s var(--ease);
+}
+
+@keyframes name-flow {
+    33% {
+        background-position: 80% 0%, 30% 90%, 0% 40%;
+    }
+
+    66% {
+        background-position: 40% 100%, 0% 30%, 100% 0%;
+    }
+
+    100% {
+        background-position: 100% 30%, 60% 100%, 20% 70%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-name,
+    .site-name:is(:hover, :focus-visible) {
+        animation: none;
+        transition: none;
+    }
 }
 
 .site-header ul,
@@ -371,7 +415,6 @@ h1 + .lede,
 a:focus-visible,
 :where(button, summary, [role="button"], input, select, textarea, pre, video):focus-visible,
 [data-zoom]:focus-visible,
-.flag:focus-visible,
 .strip:focus-visible .strip-button,
 .viewer-menu:has(.viewer-dots:focus-visible),
 .tonetags-find:has(input:focus-visible),
@@ -627,65 +670,11 @@ h1 + .about {
     gap: 0.75rem;
 }
 
-/* The name's link reaches around the name and the flags, so a click near them goes home too. */
+/* The name's link reaches around the name, so a click near it goes home too. */
 .site-name::after {
     content: "";
     position: absolute;
     inset: -0.6rem -0.8rem;
-}
-
-/* The flags stay on top of that, for their own tooltips. */
-.flags {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    gap: 0.35rem;
-}
-
-.flag {
-    position: relative;
-    display: block;
-    width: 1.5rem;
-    height: 0.95rem;
-    border-radius: 0.15rem;
-    --ring-offset: 0.2rem;
-}
-
-.flag.trans {
-    background: linear-gradient(#5bcefa 0 20%, #f5a9b8 20% 40%, #fff 40% 60%, #f5a9b8 60% 80%, #5bcefa 80%);
-}
-
-.flag.lesbian {
-    background: linear-gradient(#d52d00 0 20%, #ff9a56 20% 40%, #fff 40% 60%, #d362a4 60% 80%, #a30262 80%);
-}
-
-.flag .tip {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    left: 50%;
-    z-index: 3;
-    padding: 0.2rem 0.55rem;
-    translate: -50% 0;
-    border: 0.0625rem solid var(--rule);
-    border-radius: 0.4rem;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    white-space: nowrap;
-    opacity: 0;
-    visibility: hidden;
-    transition:
-        opacity 0.12s ease,
-        visibility 0.12s;
-}
-
-/* Only after the pointer has stayed half a second. Leaving hides it at once. */
-.flag:hover .tip,
-.flag:focus-visible .tip {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0.5s;
 }
 
 /* ---- language bar ---- */

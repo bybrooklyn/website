@@ -415,7 +415,7 @@ export default function generalist(m: Mote): Scene {
         side.append(said);
 
         const row = (words: string, ...controls: (Node | string)[]) => [el("span", { class: "walker-label", textContent: words }), el("div", { class: "walker-controls" }, ...controls)];
-        const group = (words: string) => el("h3", { class: "walker-group", textContent: words });
+        const group = (words: string) => el("h2", { class: "walker-group", textContent: words });
         /** A block that grows open under what opens it and shrinks shut again, never simply appearing. */
         const opening = (id: string, ...inside: Node[]) => {
             const block = el("div", { class: "walker-opening fold", id }, el("div", { class: "walker-opening-inside" }, ...inside));

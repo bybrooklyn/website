@@ -4,7 +4,6 @@
 // frame any kind fills, and for its browser test; it is not a product. Its documents are kept in a
 // database of its own, apart from /mdquire/'s. Unlisted, and out of search and the sitemap.
 import Document from "../../layouts/Document.astro";
-import Flags from "../../components/Flags.astro";
 import { site } from "../../data/site";
 import "../../styles/quire.css";
 import "../../styles/quire-markdown.css";
@@ -23,7 +22,6 @@ export const getStaticPaths = (() => (testPages ? [{ params: { index: undefined 
                 <nav class="quire-trail" aria-label="Where you are">
                     <div class="site-id">
                         <a class="site-name" href="/">{site.name.toLowerCase()}</a>
-                        <Flags />
                     </div>
                     <span class="quire-stroke quire-word-stroke" aria-hidden="true">/</span>
                     <a class="quire-word" href="/mdquire-kinds/" aria-label="Quire: all documents">Quire</a>

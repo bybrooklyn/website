@@ -322,7 +322,7 @@ export default function sand(m: Mote): Scene {
         const box = m.panel();
         box.classList.add("sand-panel", "sand-side");
         /** A group's heading, across the column. */
-        const group = (words: string) => el("h3", { class: "sand-group", textContent: words });
+        const group = (words: string) => el("h2", { class: "sand-group", textContent: words });
         /** A row of the column's grid: a small label, then its controls. */
         const line = (words: string, ...controls: (Node | string)[]) => [el("span", { class: "sand-label", textContent: words }), el("div", { class: "sand-controls" }, ...controls)];
         const row = inRow(offered);

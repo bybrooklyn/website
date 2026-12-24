@@ -316,7 +316,7 @@ export default function walker(m: Mote): Scene {
         /** A row of a grid: a small label, then its controls. */
         const row = (words: string, ...controls: (Node | string)[]) => [el("span", { class: "walker-label", textContent: words }), el("div", { class: "walker-controls" }, ...controls)];
         /** A group's heading, across the column. */
-        const group = (words: string) => el("h3", { class: "walker-group", textContent: words });
+        const group = (words: string) => el("h2", { class: "walker-group", textContent: words });
         /** A set of radio buttons, one for each option. */
         const choices = <T extends string | number>(name: string, words: string, options: { value: T; text: string }[], chosen: () => T, pick: (value: T) => void) => {
             const set = el("div", { class: "walker-choices" });
