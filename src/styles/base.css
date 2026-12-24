@@ -243,6 +243,11 @@ h1 + .lede,
     text-decoration: inherit;
 }
 
+/* Unseen from the start, not only once measured, or it would fade out over the short word at every load and resize. */
+.reveal .reveal-full {
+    opacity: 0;
+}
+
 .reveal:not(.ready) .reveal-full {
     display: none;
 }
@@ -258,10 +263,6 @@ h1 + .lede,
 
 .reveal.ready > span {
     transition: opacity 0.3s ease;
-}
-
-.reveal.ready .reveal-full {
-    opacity: 0;
 }
 
 .reveal.ready:hover,

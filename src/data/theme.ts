@@ -33,6 +33,8 @@ export const languageColors: Record<string, Oklch> = {
     Go: [0.8, 0.11, 205],
     JavaScript: [0.84, 0.15, 130],
     Astro: [0.74, 0.17, 330],
+    Zig: [0.78, 0.15, 65],
+    GDScript: [0.68, 0.1, 235],
 };
 
 export const otherLanguageColor: Oklch = [0.56, 0.06, 300];

@@ -1242,7 +1242,7 @@
 /* ---- controls under a mini (the Dice mini's dice to pick, typed roll and history) ---- */
 
 /* The panel is written the way the rest of the site is: the same ground as the mini, thin rules, and
-   things to press that are words, as "all posts →" and "play the demo" are. No slab and no boxed buttons. */
+   things to press that are words, as "all posts" and "play the demo" are. No slab and no boxed buttons. */
 .mote-panel {
     padding: calc(var(--line) * 0.9) 1.25rem var(--line);
     border-top: 0.0625rem solid var(--rule);

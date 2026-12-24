@@ -1,0 +1,31 @@
+---
+name: Alchemist
+summary: Shrinks a media library by re-encoding the files that would get smaller.
+language: Rust
+status: released, 1.0
+repo: bybrooklyn/alchemist
+link: { href: "https://github.com/bybrooklyn/alchemist/releases", label: "Downloads" }
+order: 3.5
+---
+
+## What it is
+
+Alchemist scans a media library, works out which files would get smaller if they were encoded again, and encodes those. It skips the rest and says why. You run it on your own server and use it from a web page.
+
+I use it on mine, and it has saved just over 7.4 TiB.
+
+## What it does
+
+- Uses the graphics card if there is one (NVIDIA, Intel, AMD or Apple) and the processor if not.
+- Checks the quality of each new file before it replaces anything. You can also keep both.
+- Watches folders for new files, and Sonarr and Radarr can tell it when a download is done.
+- Runs heavy jobs at the hours you choose.
+- Sends a message when it finishes, through Discord, Gotify, Telegram, email and others.
+
+## Getting it
+
+There is a Docker image, `ghcr.io/bybrooklyn/alchemist:latest`, and the [README](https://github.com/bybrooklyn/alchemist#quick-start) has a compose file for it. Programs for Linux, Windows and macOS are on the releases page. Those need FFmpeg installed.
+
+## How it was made
+
+AI wrote the code.

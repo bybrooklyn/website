@@ -11,16 +11,16 @@ order: 8
 
 import DropBox from "../../demos/DropBox.astro";
 
-Mote is the small engine under every mini on this site. It holds the loop, canvas and mouse code, so each mini doesn't have to write them again.
+Every mini on this site runs on Mote. It has the loop, canvas and mouse code in one place, so I don't write them again for each mini.
 
 <DropBox />
 
 ## What it does
 
-- **A stage.** A canvas that fits its box and stays sharp, a loop that moves in fixed steps of 1/120 of a second, the mouse, a few keys, and the page's own colors. It only runs while you can see it, and stops when nothing is moving. It can hold the mouse inside the box for a game that is all mouse.
-- **2D physics.** Boxes, balls and shapes with weight, friction and bounce; walls; pins, rods and ropes; a motor; a hand to pick things up and throw them.
-- **3D.** Solids that fall, tumble and hit each other corner to corner, drawn with depth, light and shadow.
-- **Tests.** A pile that does not move once it has settled, friction that holds to within a degree, a chain that keeps its length, dice that land fairly.
+- A canvas that fits its box and stays sharp, a loop that moves in fixed steps of 1/120 of a second, the mouse, a few keys, and the page's own colors. It only runs while you can see it, and stops when nothing is moving. It can hold the mouse inside the box for a game that is all mouse.
+- 2D physics: boxes, balls and shapes with weight, friction and bounce; walls; pins, rods and ropes; a motor; a hand to pick things up and throw them.
+- 3D solids that fall, tumble and hit each other corner to corner, drawn with depth, light and shadow.
+- Tests that a pile stops moving, that friction is right to within a degree, that a chain keeps its length and that dice land fairly.
 
 ## Dependencies
 
@@ -32,7 +32,7 @@ The physics follows the soft step method [Erin Catto described for Box2D 3](http
 
 ## What runs on it
 
-Everything on the [minis](/minis/) page: a pile of blocks, a dice tower, a Plinko board that makes passwords, and a creature that learns to walk.
+Everything on the [minis](/minis/) page: a pile of blocks, a dice tower, a Plinko board that makes passwords, and a sand simulator.
 
 ## Using it
 

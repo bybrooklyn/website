@@ -1,6 +1,6 @@
 ---
 name: mFetchy
-summary: Download your music library as tagged audio files, from the best source for each song.
+summary: Download your music library as tagged audio files.
 language: Go
 status: in development
 repo: bybrooklyn/mFetchy-Core
@@ -13,7 +13,7 @@ import Terminal from "../../components/Terminal.astro";
 
 ## What it is
 
-mFetchy downloads music as tagged audio files. It reads YouTube Music, Apple Music, Spotify, Tidal, Deezer, SoundCloud and Bandcamp, and takes each song from the best source that has it. It is one binary for Linux, macOS and Windows.
+mFetchy downloads music as tagged audio files. Give it a link, or let it download your whole library from YouTube Music, Apple Music and your Bandcamp purchases. It is one binary for Linux, macOS and Windows.
 
 ```sh
 mfy                              # the menu
@@ -24,16 +24,20 @@ mfy "https://youtu.be/..."       # download a link (keep the quotes)
 
 ## What it does
 
-- **Your library from every account.** It reads your YouTube Music library and your Apple Music and Bandcamp purchases, merges them, and downloads what your folder is missing.
-- **Best source per song.** Original files from Bandcamp purchases first, then lossless sources, then the rest. A copy from a worse source is upgraded and the old file is kept aside.
-- **Whole albums.** A song link brings its album.
-- **Tags and art.** Title, artists, album, track and disc numbers, date, genre, and square cover art.
-- **Lyrics, `.nfo` and `folder.jpg`** for Plex, Jellyfin, Kodi and Navidrome.
-- **Safe to re-run.** Finished songs are skipped, failures are retried, and songs that are gone are remembered.
+- Reads the libraries of all your accounts and downloads the songs your folder doesn't have.
+- Takes links from YouTube, YouTube Music, Apple Music, Spotify, Tidal, Deezer, SoundCloud, Bandcamp, Qobuz and Amazon Music. A Spotify link is only read for its list of songs.
+- Downloads the whole album when you give it a song, unless you add `--song`.
+- Fills in the title, artists, album, track and disc numbers, date and genre, and puts square cover art and lyrics inside each file.
+- Writes `.nfo` and `folder.jpg` files for Plex, Jellyfin, Kodi and Navidrome.
+- Skips songs you already have when you run it again, and retries the ones that failed.
+
+## Sound quality
+
+Songs come from YouTube unless you change it, because it is the fastest. In the settings you can have every song looked up on the better sources first: the original files from Bandcamp, then lossless ones. When a better copy turns up it replaces yours, and the old file is kept in a folder of its own.
 
 ## How a run works
 
-Lookups and downloads overlap. Downloads start as soon as the first songs are matched. Songs of one album are matched together, so an album upgrades as a unit.
+Downloads start with the first songs it reads, while the rest of the library is still being listed. When your own songs are done, it offers the rest of every album you have a song from, and says how big they are first.
 
 When a song can't be downloaded, it tries the next way, and what is still missing at the end is listed once, with the reason.
 

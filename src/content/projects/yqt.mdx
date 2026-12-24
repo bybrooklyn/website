@@ -23,10 +23,10 @@ It looks and behaves like a normal KDE application. It uses the standard Kirigam
 
 ## What it does
 
-- **Browse and play.** Home and Explore as shelves of cards; album, playlist and artist pages; library, search, queue, shuffle, repeat and radio.
-- **Lyrics.** Three providers are asked in parallel and line-synced lyrics always win. The current line is tinted with the cover's color and filled as it is sung.
-- **Downloads.** Per song, album or playlist, plus opt-in smart downloads within a storage limit. Downloaded songs play from disk.
-- **Mini-player and system tray**, MPRIS media keys, and configurable keyboard shortcuts.
+- Home and Explore as shelves of cards; album, playlist and artist pages; library, search, queue, shuffle, repeat and radio.
+- Lyrics from three providers, asked at the same time. Line-synced ones are used when there are any. The current line is tinted with the cover's color and filled as it is sung.
+- Downloads by song, album or playlist, plus opt-in smart downloads within a storage limit. Downloaded songs play from disk.
+- A mini-player, a system tray icon, MPRIS media keys, and configurable keyboard shortcuts.
 
 ## The audio engine
 
@@ -34,4 +34,4 @@ Qt Multimedia plays audio by default. You can switch to the built-in engine, whi
 
 ## Building it
 
-You need `just`, Rust, Qt 6 and Kirigami. Then `just run` builds and runs it, and `just install` puts it in `~/.local/bin` with a desktop entry.
+You need `just`, Rust, Qt 6 and Kirigami. Then `just run` builds and runs it, and `just install` puts it in `~/.local/bin` with a desktop entry. The Windows and macOS builds are experimental.

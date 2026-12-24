@@ -1,0 +1,55 @@
+---
+name: Zinc
+summary: Runs a 35B language model on a gaming PC with an 8 GB graphics card.
+language: Zig
+status: released
+repo: bybrooklyn/Zinc
+link: { href: "https://github.com/bybrooklyn/Zinc/releases", label: "Downloads" }
+order: 1.5
+---
+
+## What it is
+
+Zinc runs Qwen4-35B-A3B on a gaming PC with an 8 GB graphics card. It is one program, `zn`, written in Zig and C.
+
+The original model is 114 GB, and Zinc's version is a 42 GB download. The parts every token needs stay on the graphics card, the experts run on the processor, and a 22 GB table is read from the SSD as it goes.
+
+The default model has its refusals removed. It is [OBLITERATUS's version](https://huggingface.co/OBLITERATUS/Qwen4-35B-A3B-OBLITERATED) of Qwen's.
+
+## Speed
+
+On an RTX 3070 Ti with 8 GB and a Ryzen 7 9700X, Zinc 1.1.1 writes 84 tokens a second. With Discord and a browser open that drops to between 55 and 66. Version 1.1.2 reads a new 8K prompt at about 2,800 tokens a second.
+
+These were measured in December 2026. The rest is in the [benchmarks](https://github.com/bybrooklyn/Zinc/blob/main/docs/benchmarks.md).
+
+## What it does
+
+- Chat in the browser or the terminal.
+- OpenAI, Anthropic and Responses APIs, so other programs can use it.
+- Images, tool calls, web search, files and JSON output.
+- Several conversations at once, each with its own prompt cache.
+- `zn claude` and `zn codex` start a coding agent on the local model.
+
+Telemetry is off unless you turn it on. The license is MIT or Apache 2.0, whichever you prefer.
+
+## Getting it
+
+On Linux, or a Mac with Apple Silicon:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bybrooklyn/Zinc/main/install.sh | bash
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/bybrooklyn/Zinc/main/install.ps1 | iex
+```
+
+Then `zn serve` opens the chat page, and `zn chat` chats in the terminal.
+
+It needs an NVIDIA, AMD or Intel card with 8 GB, a processor with AVX2, 30 GB of memory (16 GB with `--lite`) and 45 GB of disk. The macOS version is a preview, and NVIDIA cards on Windows are not fully tested yet.
+
+## Who made it
+
+I started it, and other people have written parts of it. They are listed on [GitHub](https://github.com/bybrooklyn/Zinc/graphs/contributors).

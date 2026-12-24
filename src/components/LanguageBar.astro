@@ -3,7 +3,7 @@
 // language, as wide as its share (see scripts/languages.ts), with a key
 // underneath.
 
-import { siAstro, siGo, siJavascript, siPython, siRust, siSwift, siTypescript } from "simple-icons";
+import { siAstro, siGo, siGodotengine, siJavascript, siPython, siRust, siSwift, siTypescript, siZig } from "simple-icons";
 import data from "../data/languages.json";
 import { languageColors, otherLanguageColor } from "../data/theme";
 import { css } from "../lib/color";
@@ -17,6 +17,8 @@ const logos: Record<string, string> = {
     Python: siPython.path,
     Go: siGo.path,
     Astro: siAstro.path,
+    Zig: siZig.path,
+    GDScript: siGodotengine.path,
 };
 
 /** Anything smaller than this is swept into "other". */

@@ -161,15 +161,11 @@
     border-color: var(--accent);
 }
 
-/* Where to get a project: ordinary links, a little larger than the text, the first with an arrow. */
+/* Where to get a project: ordinary links, a little larger than the text. */
 .get {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1.75rem;
     margin: 0 0 var(--line);
     font-size: 1.1em;
-}
-
-.get a:first-child::after {
-    content: " →";
 }

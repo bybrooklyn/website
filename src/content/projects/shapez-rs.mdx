@@ -1,0 +1,32 @@
+---
+name: shapez.rs
+summary: A port of the factory game shapez to Rust, for the desktop and the browser.
+language: Rust
+status: playable, in development
+repo: bybrooklyn/shapez.rs
+order: 10.5
+---
+
+## What it is
+
+A port of [shapez Community Edition](https://github.com/tobspr-games/shapez-community-edition) from JavaScript and Electron to Rust. The original game is [shapez.io](https://github.com/tobspr-games/shapez.io) by tobspr Games.
+
+It is meant to play, look and sound the same as the Community Edition, and it opens the same saves. What still differs is listed in [the repository](https://github.com/bybrooklyn/shapez.rs/blob/main/docs/PARITY.md).
+
+## What works
+
+The story mode is playable, with wires, the shop, the tutorial, statistics, sound and music. Xbox, PlayStation and Steam Deck controls work too. The Puzzle DLC's modes are in, but its online puzzles haven't been tried against the live server yet.
+
+## Speed
+
+Time for one step of the simulation, on the same factory in both:
+
+| Buildings | Community Edition | shapez.rs |
+| --------- | ----------------- | --------- |
+| 3,233     | 0.053 ms          | 0.008 ms  |
+| 29,100    | 0.426 ms          | 0.115 ms  |
+| 116,400   | 1.988 ms          | 0.733 ms  |
+
+## Building it
+
+There is no download yet. With Rust installed, clone the repository and run `cargo run --release -p shapez-app`.

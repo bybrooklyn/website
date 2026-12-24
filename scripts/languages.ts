@@ -15,7 +15,7 @@ import { writeJson } from "./lib";
 const OWNER = "bybrooklyn";
 
 /** Repos whose bytes would mislead (vendored code, generated output, not really mine). */
-const IGNORE_REPOS: readonly string[] = ["resume", ".github", "swiftly"];
+const IGNORE_REPOS: readonly string[] = ["resume", ".github", "swiftly", "zig-rasterizer"];
 
 /** Things linguist counts that are not languages I use. */
 const IGNORE_LANGUAGES: readonly string[] = [

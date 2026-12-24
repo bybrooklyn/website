@@ -1,0 +1,37 @@
+---
+name: scopy
+summary: Share one folder of your computer through a link.
+language: Go
+status: released
+repo: bybrooklyn/scopy
+link: { href: "https://github.com/bybrooklyn/scopy/releases", label: "Downloads" }
+order: 8.5
+---
+
+## What it is
+
+Paste one line into a terminal, pick a folder, and send the link it prints. Whoever opens the link can browse and download that folder in their browser, and can't see anything else on your computer.
+
+Sharing stops when you press Ctrl+C or close the window. The next run gets a new link.
+
+## Using it
+
+On Linux and macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bybrooklyn/scopy/main/get.sh | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/bybrooklyn/scopy/main/get.ps1 | iex
+```
+
+It is read-only by default. With `--write` they can also upload, rename and delete. `--expire 2h` stops sharing after two hours, and `--lan` shares with your own network only.
+
+## How it stays in the folder
+
+Every file is opened through Go's `os.Root`, which refuses paths and links that lead outside the folder. The link has a random 128-bit key in it, and without the key the page won't open anything.
+
+The link is a free Cloudflare quick tunnel, so it works without touching your router. The traffic passes through Cloudflare, and there is no promise of uptime.

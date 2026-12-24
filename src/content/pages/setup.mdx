@@ -35,10 +35,10 @@ I really hate Ubuntu and its stability and random issues.
 
 ## Why I self-host
 
-- **I like owning my stuff.** My media, my code and my data, on hardware I own.
-- **It's fun, and I learn from it.** Most of what I know about networks I learned by breaking this one.
-- **It's cheaper.** Subscriptions add up. A server pays for itself.
-- **I don't trust big platforms** to keep things around or keep them good.
+- I like owning my stuff. My media, my code and my data, on hardware I own.
+- It's fun, and I learn from it. Most of what I know about networks I learned by breaking this one.
+- It's cheaper. Subscriptions add up. A server pays for itself.
+- I don't trust big platforms to keep things around or keep them good.
 
 ## The desktop
 
@@ -47,7 +47,7 @@ I really hate Ubuntu and its stability and random issues.
 
 Limine is the boot loader. Plasma's login screen comes up, and then KDE Plasma on Wayland.
 
-### Where things live
+### Where things are
 
 One Btrfs filesystem, split into subvolumes for the system, home, logs and caches. Snapper takes snapshots, and they show up in the boot menu, so I can undo a bad update by booting into the one before it.
 
@@ -116,7 +116,7 @@ My ISP blocks inbound connections on ports 80 and 443, which are the two a web s
 |          | Komga                             | comics and books                     |
 | Code     | Gitea and a runner                | my own git, with builds              |
 |          | A build box                       | compiling Playmatter                 |
-| Games    | Crafty, Infrared                  | Minecraft servers, routed by hostname |
+| Games    | Crafty, [mc-gate](https://github.com/bybrooklyn/utils/tree/main/mc-gate) | Minecraft servers, routed by hostname and asleep when empty |
 | Local AI | Ollama, Open WebUI                | running models at home               |
 | Upkeep   | Uptime Kuma, Gotify               | watching everything and telling me   |
 
