@@ -43,8 +43,10 @@ export interface RestoreModel extends Pinned {
 
 const model = (fields: Omit<RestoreModel, "output"> & { output?: RestoreModel["output"] }): RestoreModel => ({ output: fields.input, ...fields });
 
-// each repository at the commit its file was fetched at for the trial on 15 November 2026; the digests were worked out from those copies
-const DEJPEG = ["colpona/dejpeg-models", "3cc3250ce83e61bffdc1c6ffcfb27161951f5e9f"] as const;
+// each repository at the commit its file was fetched at for the trial on 15 November 2026; the digests were worked out from those copies.
+// The repair models' repository was written over later that month and the commit first used is gone, so since 24 December they are
+// read from the one below: SCUNet's file is the same, FBCNN's is a new conversion, tried again on the card
+const DEJPEG = ["colpona/dejpeg-models", "8b3a030943c31183e0fc2d3f7ce6ec4001064b85"] as const;
 
 /**
  * JPEG repair, the smaller first: SCUNet (real PSNR, fp16) and FBCNN (colour, fp16), both from a third party's
@@ -60,7 +62,7 @@ export const REPAIR_MODELS: RestoreModel[] = [
         job: "repair",
         repo: DEJPEG[0],
         revision: DEJPEG[1],
-        path: "scunet/scunet_color_real_psnr_fp16.onnx",
+        path: "onnx/SCUNet/scunet_color_real_psnr_fp16.onnx",
         bytes: 37746503,
         sha256: "8923b09e240e0078b3247964e9b105cbfbb4da01e260b29a961d038f8fa7791a",
         scale: 1,
@@ -81,12 +83,13 @@ export const REPAIR_MODELS: RestoreModel[] = [
         job: "repair",
         repo: DEJPEG[0],
         revision: DEJPEG[1],
-        path: "fbcnn/fbcnn_color_fp16.onnx",
-        bytes: 143910675,
-        sha256: "1a678ff4f721b557fd8a7e560b99cb94ba92f201545c7181c703e7808b93e922",
+        path: "onnx/FBCNN/fbcnn_color_fp16.onnx",
+        bytes: 143888941,
+        sha256: "5322a83ec5a4b84d85b37027cc56682016d6c892c3fc64c4f8c9f0762c9abf8f",
         scale: 1,
         input: "float32",
-        tile: 512,
+        fixed: 256,
+        tile: 192,
         margin: 32,
         level: "all",
         quality: true,

@@ -16,9 +16,9 @@ marked.
 
 ## Things that apply to every tool
 
-**The runtime.** The site ships onnxruntime-web 1.24.1, JSEP build only (WebGPU kernels written in
-JavaScript), with the plain WASM build as the fallback (see `src/quire/md/dictation/parakeet/RUNTIME.md`). The
-latest on npm today is 1.31.1. ORT's WebGPU operator table on `main` lists most vision operators, including
+**The runtime.** The site ships onnxruntime-web 1.31.1 (since 24 December 2026; what is measured below was on
+1.24.1, and the models in use were tried again on the new one), JSEP build only (WebGPU kernels written in
+JavaScript), with the plain WASM build as the fallback (see `src/quire/md/dictation/parakeet/RUNTIME.md`). ORT's WebGPU operator table on `main` lists most vision operators, including
 Conv, ConvTranspose, Resize, GridSample (opsets 16 to 19), DFT, Einsum, InstanceNormalization,
 LayerNormalization, GatherND, ScatterND and MatMulNBits. It does **not** list TopK, NonMaxSuppression,
 RoiAlign, NonZero, Loop, Mod, QuantizeLinear, MatMulInteger, ConvInteger or DynamicQuantizeLinear.
@@ -399,6 +399,11 @@ and by a plain protobuf reader written for the trial.
 | SCUNet real PSNR, fp16 | the same, scunet/scunet_color_real_psnr_fp16.onnx | 37,746,503 | 8923b09e240e0078b3247964e9b105cbfbb4da01e260b29a961d038f8fa7791a |
 | 1xDeJPG RealPLKSR otf, fp32 | `nesaorg/1xDeJPG_realplksr_otf_fp32_fullyoptimized` 29a817ea2316bcf1f36c60dfc72dd510e9a24444, 1xDeJPG_realplksr_otf_fp32_fullyoptimized.onnx | 29,620,809 | 70832d4536202d7e83603debb7b3e47a798553f0b534e708a498a23939c905b2 |
 | FBCNN colour, fp16 | `colpona/dejpeg-models` 3cc3250ce83e61bffdc1c6ffcfb27161951f5e9f, fbcnn/fbcnn_color_fp16.onnx | 143,910,675 | 1a678ff4f721b557fd8a7e560b99cb94ba92f201545c7181c703e7808b93e922 |
+
+The commit of `colpona/dejpeg-models` above is gone (404, found on 24 December 2026): its history was written over.
+The site now reads SCUNet and FBCNN from 8b3a030943c31183e0fc2d3f7ce6ec4001064b85 (`img/restore/models.ts`).
+SCUNet's file is the same. FBCNN's is a new conversion that takes 256 by 256 and nothing else: on the drawn scene
+at quality 30 it took the JPEG from 31.93 to 39.98 dB, a 1.2 megapixel picture in about two and a half seconds.
 
 **Where each runs.** On the site's onnxruntime-web 1.24.1 in headless Chromium 157, four cores (two WebAssembly
 threads), an RTX 3070 Ti for WebGPU, each model run through `tiles.ts` over a photograph from the photos page (1200
