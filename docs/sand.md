@@ -549,8 +549,8 @@ in software.
   stripe's color times 4 (64 colors), with a slight shade of its own in the lowest two bits. The step never
   sets it (`glow` 3), so a grain keeps its stripe wherever it goes. No reaction names sand or pride sand,
   and the count tests include it: its count never changes but by the brush.
-- **The flags** (`flags.ts`): rainbow (six stripes), trans and lesbian in the colors the site draws them in
-  beside its name (`.flag.trans`, `.flag.lesbian` in `base.css`, a test holds them equal), bisexual (2:1:2,
+- **The flags** (`flags.ts`): rainbow (six stripes), trans in the colors the site's name takes when
+  pointed at (`.site-name` in `base.css`, a test holds them equal), lesbian, bisexual (2:1:2,
   written as five stripes), pansexual, nonbinary. 28 stripe colors of the 64. They are laid out as a third
   row of the drawing's palette.
 - **Pouring in stripes** (`paint_striped`): which stripe by where a cell lies across the line, the first

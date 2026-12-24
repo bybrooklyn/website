@@ -139,7 +139,7 @@ test("a saved picture is named from its document and carries no metadata", async
     await page.tab.click(save.x, save.y);
     await page.until("Object.keys(window.downloads).some((name) => name.endsWith('.png'))");
     const [name, bytes] = await page.tab.run<[string, number[]]>("Object.entries(window.downloads).find(([name]) => name.endsWith('.png'))");
-    expect(name).toMatch(/^screenshot-\d+-nov-2026-\d\d-\d\d(-\d)?\.png$/);
+    expect(name).toMatch(/^screenshot-\d+-[a-z]{3}-\d{4}-\d\d-\d\d(-\d)?\.png$/);
     // a PNG of nothing but its picture: no text, time or Exif chunks
     const chunks: string[] = [];
     for (let at = 8; at < bytes.length; ) {

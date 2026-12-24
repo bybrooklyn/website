@@ -108,7 +108,7 @@ other kind's editor on the same element; the shelf and the file chooser are the 
 mdQuire listed, as on `/mdquire/`, nothing of this is ever seen.
 
 **What the core takes from the page.** The kinds and what is the site's: mdQuire's text colours and
-sample (given to `markdown()`), the top with the site's name and flags, the database's name, Google
+sample (given to `markdown()`), the top with the site's name, the database's name, Google
 Drive's client and a stand-in for it, the network for GitHub.
 
 **The second kind, as a proof.** The note (`note/note.ts`) is plain text in a `.note` file, with two

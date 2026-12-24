@@ -1,9 +1,9 @@
 // The flags the sand mini pours pride sand in. Each is its stripes from the top, a stripe that is
 // wider than the others written as many times as it is wide, so that a flag poured or laid as a
-// block has its stripes in the right proportions. The trans and lesbian flags are the two by the
-// site's name, in the colors the site draws them in (`.flag.trans` and `.flag.lesbian` in
-// src/styles/base.css, the same as mdQuire's flag colors in src/quire/md/bar.ts); the others are
-// in their usual colors.
+// block has its stripes in the right proportions. The trans flag is in the
+// colors the site's name takes when pointed at (`.site-name` in src/styles/base.css); it and the
+// lesbian flag are the same as mdQuire's flag colors in src/quire/md/bar.ts; the others are in
+// their usual colors.
 //
 // The engine's cells carry a stripe's number, not its color: `colorRow` lays every flag's stripes
 // out as the third row of the drawing's palette, and `place` says where a flag's begin.
