@@ -8,6 +8,12 @@ Measured on one machine (16 threads, RTX 3070 Ti, and an AMD Radeon 610M integra
 156, onnxruntime-web 1.24.1, spoken test sentences made by `espeak-ng` (11 s and 25 s of audio).
 Speed is encoder time over sound time. "Warm" is a second load in the same page.
 
+**Since 24 December 2026 the site ships onnxruntime-web 1.31.1.** The figures below are 1.24.1's. In 1.31.1 the
+CPU build is 14,848,852 bytes (2,449,236 in brotli) and the JSEP one 29,520,971, which is over the 25 MiB
+Cloudflare Pages takes for one file. So that one is served gzipped (6.9 MB, `ortFile` in `scripts/lib.ts`), and
+`src/quire/core/onnx.ts` unpacks it and hands it over as `wasmBinary`. Tried on the RTX 3070 Ti before and
+after, with the real files of every tool: the same words, masks and repairs, at about the same speed.
+
 ## 1. The runtime's size
 
 `onnxruntime-web` 1.24.1 holds these builds (raw bytes, then brotli as a visitor downloads it):
@@ -108,8 +114,8 @@ com.microsoft;1;DynamicQuantizeLSTM,MatMulNBits
    format. Our JSEP needs MatMulNBits for 4 bits only (see 3 below).
 5. Build the package: in `js/`, `js/common/`, `js/web/` run `npm ci`; copy the `.wasm` and `.mjs` into
    `js/web/dist/`; `npm run build` in `js/web`.
-6. Put the new `ort-wasm-simd-threaded.{mjs,wasm}` (and `.jsep.` pair) in `/ort/`: copy them over the ones named
-   in `ORT` in `astro.config.ts`, or point that list's folder at your build. If the folder is elsewhere on the
+6. Put the new `ort-wasm-simd-threaded.{mjs,wasm}` (and `.jsep.` pair) in `/ort/`: change what `ortFile` in
+   `scripts/lib.ts` reads, to your build. If the folder is elsewhere on the
    site or on a CDN, change `RUNTIME` in `src/quire/core/onnx.ts`: **that one line** is the whole switch.
 
 ## 3. The graphics card

@@ -1,9 +1,11 @@
 // What the scripts in this folder share: where the repo is, and how to read
 // the content files.
 
+import { readFileSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 
 export const root = resolve(new URL("..", import.meta.url).pathname);
 
@@ -19,6 +21,34 @@ export function packageAt(name: string, ...parts: string[]): string {
     const entry = createRequire(import.meta.url).resolve(name);
     const marker = `/node_modules/${name}/`;
     return join(entry.slice(0, entry.lastIndexOf(marker) + marker.length), ...parts);
+}
+
+/**
+ * The files of ONNX Runtime the site serves under /ort/, by the names it serves them (core/onnx.ts asks
+ * for them). The two JavaScript entries are the WebAssembly-only one (ort.wasm.min.mjs) and the one with
+ * WebGPU (ort.min.mjs); each is paired with the .wasm file and glue it loads, so a browser downloads only
+ * the pair it can use. The WebGPU .wasm is over the 25 MiB Cloudflare Pages takes for one file, so it is
+ * served gzipped and the page unpacks it.
+ */
+export const ORT = ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm", "ort.min.mjs", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm.gz"];
+const ortKept = new Map<string, Buffer<ArrayBuffer>>();
+
+/** One of those files as it is served: its bytes and its type, or undefined for any other name. */
+export function ortFile(name: string): { body: Buffer<ArrayBuffer>; type: string } | undefined {
+    if (!ORT.includes(name)) return undefined;
+    let body = ortKept.get(name);
+    if (!body) {
+        const raw = readFileSync(packageAt("onnxruntime-web", "dist", name.replace(/\.gz$/, "")));
+        body = name.endsWith(".gz") ? gzipSync(raw, { level: 9 }) : raw;
+        ortKept.set(name, body);
+    }
+    return { body, type: name.endsWith(".gz") ? "application/gzip" : name.endsWith(".wasm") ? "application/wasm" : "text/javascript" };
+}
+
+/** The same as an answer, for the servers the scripts and tests run. */
+export function ortAnswer(name: string): Response | undefined {
+    const file = ortFile(name);
+    return file && new Response(file.body, { headers: { "Content-Type": file.type } });
 }
 
 /**

@@ -21,11 +21,10 @@ import { join } from "node:path";
 import { corePage, quire } from "../../../../scripts/core-page";
 import { CUT_TIERS } from "../parts/models";
 import { cutMenuLines, cutName, CUT_WORDS } from "./page";
-import { packageAt } from "../../../../scripts/lib";
+import { ortAnswer } from "../../../../scripts/lib";
 import { readZip } from "../../core/zip";
 
 const TRIALS = `${homedir()}/.cache/quire-model-trials/parts/`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 
 test("the right-click menu holds Paste and Choose a picture when empty, and Copy, Save, Paste, Keep and Remove with a cut-out, each with a first capital as menus have", () => {
     const run = { copy() {}, save() {}, paste() {}, choose() {}, brush() {} };
@@ -70,10 +69,7 @@ test("in Chromium, the four ways in each cut a picture out at full size, Copy, S
             args: ["--enable-unsafe-webgpu"],
             files: async (path) => {
                 if (path === "/finder.ts") return new Response(worker, { headers: { "Content-Type": "text/javascript" } });
-                if (path.startsWith("/ort/") && !path.includes("..")) {
-                    const file = Bun.file(ORT + path.slice(5));
-                    if (await file.exists()) return new Response(file, { headers: { "Content-Type": path.endsWith(".wasm") ? "application/wasm" : "text/javascript" } });
-                }
+                if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
                 return undefined;
             },
         },

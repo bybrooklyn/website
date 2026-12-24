@@ -39,7 +39,7 @@ const SAM2 = ["onnx-community/sam2.1-hiera-tiny-ONNX", "814a066640debee5a91e70aa
 const ORMBG = ["onnx-community/ormbg-ONNX", "034e2d884afbab897e10e78fc5bb566b29533fd6"] as const;
 
 /**
- * Which models run right on the graphics card, as tried on the site's ONNX Runtime 1.24.1
+ * Which models run right on the graphics card, as tried on ONNX Runtime 1.24.1, and the encoders again on 1.31.1
  * (docs/imgQuire-models.md): both image encoders do; SlimSAM's decoder does but is slower there than on
  * WebAssembly; SAM 2.1's decoder runs there but gives a wrong mask; MODNet's fp16 file has a fused
  * convolution the card's runtime lacks, and ormbg a pooling it cannot size, so both stay on WebAssembly.

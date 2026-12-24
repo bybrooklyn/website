@@ -70,7 +70,7 @@ for (const tier of tiers) {
         await tab.open(PAGE, 500);
         await tab.run(`localStorage.clear(); localStorage.setItem('mdquire-dictation-tier', '${tier}')`);
         for (const run of ["cold", "warm"]) {
-            await tab.open(PAGE, 800);
+            await tab.open(PAGE, 3000);
             // how smoothly the page draws while the model works, when the faint words change, and how long keys take to reach the screen
             await tab.run(`window.gaps = []; window.trace = []; window.keys = []; window.began = 0;
                 let last = performance.now(); const tick = (now) => { window.gaps.push(now - last); last = now; requestAnimationFrame(tick); }; requestAnimationFrame(tick);
@@ -80,8 +80,11 @@ for (const tier of tiers) {
             const before = memory();
             await tab.run(`document.querySelector('[aria-label^="Start dictation"]').click()`);
             if (run === "cold") {
-                for (let waited = 0; waited < 600 && !(await tab.run<boolean>(`!!document.querySelector('.quire-dictation-action.primary')`)); waited++) await tab.wait(100);
-                await tab.run(`document.querySelector('.quire-dictation-action.primary').click()`);
+                // the first launch's dialog: "choose", then the download of the model remembered
+                for (const next of ["dialog.quire-dialog .quire-dialog-action", ".quire-dictation-download"]) {
+                    for (let waited = 0; waited < 600 && !(await tab.run<boolean>(`!!document.querySelector('${next}')`)); waited++) await tab.wait(100);
+                    await tab.run(`document.querySelector('${next}').click()`);
+                }
             }
             let ready = 0;
             for (let waited = 0; waited < 5400; waited++) {

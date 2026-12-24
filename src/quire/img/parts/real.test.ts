@@ -12,9 +12,8 @@ import { homedir } from "node:os";
 import { corePage, quire } from "../../../../scripts/core-page";
 import { decodeRuns } from "../masks";
 import { PART_TIERS } from "./models";
-import { packageAt } from "../../../../scripts/lib";
+import { ortAnswer } from "../../../../scripts/lib";
 
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 const TRIALS = `${homedir()}/.cache/quire-model-trials/parts/`;
 const there = PART_TIERS.every((tier) => tier.files.every((each) => existsSync(TRIALS + each.repo + "/" + each.path)));
 
@@ -75,7 +74,7 @@ test("each choice of part models runs on the site's ONNX Runtime, on WebAssembly
         {
             args: ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan"],
             files: async (path) => {
-                if (path.startsWith("/ort/")) return new Response(Bun.file(ORT + path.slice(5)), { headers: { "Content-Type": path.endsWith(".mjs") ? "text/javascript" : "application/wasm" } });
+                if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
                 if (path.startsWith("/m/")) return new Response(Bun.file(TRIALS + decodeURIComponent(path.slice(3))));
                 return undefined;
             },

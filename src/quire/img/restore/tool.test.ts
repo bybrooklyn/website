@@ -13,12 +13,11 @@ import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { imgPage } from "../../../../scripts/img-page";
-import { packageAt } from "../../../../scripts/lib";
+import { ortAnswer } from "../../../../scripts/lib";
 import { ENLARGE_MODELS, REPAIR_MODELS, type RestoreModel } from "./models";
 import { keptName } from "../read/models";
 
 const TRIALS = `${homedir()}/.cache/quire-model-trials/restore/`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 const FOLDERS: Record<string, string> = { "repair-better": "scunet-color-real-psnr-fp16", "repair-best": "fbcnn-color-fp16", "enlarge-small": "swin2sr-lightweight-x2-fp16" };
 const trialOf = (model: RestoreModel) => `${TRIALS}${FOLDERS[model.id]}/${model.path.split("/").pop()}`;
 const MODELS = [...REPAIR_MODELS, ...ENLARGE_MODELS];
@@ -49,10 +48,7 @@ test("Repair JPEG with a model and Enlarge with a model are asked first, make st
             if (path === "/engine.ts") return new Response(worker, { headers: { "Content-Type": "text/javascript" } });
             const kept = MODELS.find((each) => path === `/trial/${each.id}`);
             if (kept) return new Response(Bun.file(trialOf(kept)));
-            if (path.startsWith("/ort/") && !path.includes("..")) {
-                const file = Bun.file(ORT + path.slice(5));
-                if (await file.exists()) return new Response(file, { headers: { "Content-Type": path.endsWith(".wasm") ? "application/wasm" : "text/javascript" } });
-            }
+            if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
             return undefined;
         },
         ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan"],

@@ -1,6 +1,6 @@
 import { defineConfig, fontProviders } from "astro/config";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { satteri } from "@astrojs/markdown-satteri";
 import mdx from "@astrojs/mdx";
@@ -11,19 +11,16 @@ import { engineVersions } from "./integrations/engine-versions";
 import privateLinks from "./integrations/private-links";
 import pruneAssets from "./integrations/prune-assets";
 import resumePdf from "./integrations/resume-pdf";
-import { packageAt } from "./scripts/lib";
+import { ORT, ortFile } from "./scripts/lib";
 
 // Astro hashes the scripts it processes, but not one written inline as is. The
 // page-transition script has to be inline, so its hash is worked out here from the same file.
 const transition = createHash("sha256").update(readFileSync(new URL("./src/scripts/transition.js", import.meta.url))).digest("base64");
 
-// The files of ONNX Runtime that dictation fetches, copied as they are (no hash in the name) into /ort/.
-// The two JavaScript entries are the WebAssembly-only one (ort.wasm.min.mjs) and the one with WebGPU (ort.min.mjs); each is paired with the
-// .wasm file and glue it loads, so a browser downloads only the pair it can use. To ship a smaller
-// build made by hand, replace the files in this list (src/quire/md/dictation/parakeet/RUNTIME.md).
-const ORT = ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm", "ort.min.mjs", "ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.wasm"];
+// The files of ONNX Runtime that dictation and imgQuire fetch (`ORT` in scripts/lib.ts), written into /ort/
+// under names with no hash. To ship a smaller build made by hand, change what `ortFile` reads
+// (src/quire/md/dictation/parakeet/RUNTIME.md).
 const wasmFolder = fileURLToPath(new URL("./public/wasm/", import.meta.url));
-const ortFolder = `${packageAt("onnxruntime-web", "dist")}/`;
 type Answer = { setHeader(name: string, value: string): void; end(body: Buffer): void };
 const ortFiles = {
     name: "ort-files",
@@ -31,15 +28,15 @@ const ortFiles = {
         "astro:build:done": ({ dir }: { dir: URL }) => {
             const out = `${fileURLToPath(dir)}ort`;
             mkdirSync(out, { recursive: true });
-            for (const file of ORT) copyFileSync(`${ortFolder}${file}`, `${out}/${file}`);
+            for (const name of ORT) writeFileSync(`${out}/${name}`, ortFile(name)!.body);
         },
         // in `astro dev` the same files are answered from where they are
         "astro:server:setup": ({ server }: { server: { middlewares: { use(path: string, handler: (request: { url?: string }, response: Answer, next: () => void) => void): void } } }) => {
             server.middlewares.use("/ort/", (request, response, next) => {
-                const name = (request.url ?? "").slice(1).split("?")[0] ?? "";
-                if (!ORT.includes(name)) return next();
-                response.setHeader("Content-Type", name.endsWith(".wasm") ? "application/wasm" : "text/javascript");
-                response.end(readFileSync(`${ortFolder}${name}`));
+                const file = ortFile((request.url ?? "").slice(1).split("?")[0] ?? "");
+                if (!file) return next();
+                response.setHeader("Content-Type", file.type);
+                response.end(file.body);
             });
         },
     },

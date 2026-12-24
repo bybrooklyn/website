@@ -22,10 +22,9 @@ import { expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { imgPage, type ImgPage } from "../../../scripts/img-page";
 import { coverFor } from "./read/words";
-import { packageAt } from "../../../scripts/lib";
+import { ortAnswer } from "../../../scripts/lib";
 
 const TRIALS = `${homedir()}/.cache/quire-model-trials/ocr`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 
 /** The editor's page, served with the reader's worker and ONNX Runtime, and Hugging Face answered from the trial copies. */
 async function readingPage(database: string, size = { width: 1300, height: 820 }): Promise<ImgPage | undefined> {
@@ -35,10 +34,7 @@ async function readingPage(database: string, size = { width: 1300, height: 820 }
     const worker = await built.outputs[0]!.text();
     const page = await imgPage(database, size, async (path) => {
         if (path === "/engine.ts") return new Response(worker, { headers: { "Content-Type": "text/javascript" } });
-        if (path.startsWith("/ort/") && !path.includes("..")) {
-            const file = Bun.file(ORT + path.slice(5));
-            if (await file.exists()) return new Response(file, { headers: { "Content-Type": path.endsWith(".wasm") ? "application/wasm" : "text/javascript" } });
-        }
+        if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
         return undefined;
     });
     if (!page) return void console.warn("reading test skipped: no Chromium");
@@ -85,7 +81,7 @@ test("reading text: asked first, fetched only when told, shown on the picture, a
         expect(outside.length).toBe(3);
         for (const each of outside) expect(each.url).toMatch(/^https:\/\/huggingface\.co\/PaddlePaddle\/PP-OCRv6_tiny_(det|rec)_onnx\/resolve\/[0-9a-f]{40}\/inference\.(onnx|yml)$/);
         for (const each of tab.requests) expect([each.url, each.method, each.body]).toEqual([each.url, "GET", false]);
-        expect(tab.requests.some((each) => each.url.endsWith("/ort/ort-wasm-simd-threaded.wasm") || each.url.endsWith("/ort/ort-wasm-simd-threaded.jsep.wasm"))).toBe(true);
+        expect(tab.requests.some((each) => each.url.endsWith("/ort/ort-wasm-simd-threaded.wasm") || each.url.endsWith("/ort/ort-wasm-simd-threaded.jsep.wasm.gz"))).toBe(true);
 
         const words = await wordsOf(page);
         expect(words.map((word) => word.text)).toEqual(["Account", "settings", "Email:", "someone@example.com", "Token:", "ghp_9f8a7c6b5d4e3f2a1b0c"]);

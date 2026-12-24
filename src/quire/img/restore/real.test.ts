@@ -13,10 +13,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { corePage, quire } from "../../../../scripts/core-page";
-import { packageAt } from "../../../../scripts/lib";
+import { ortAnswer } from "../../../../scripts/lib";
 import { ENLARGE_MODELS, REPAIR_MODELS, type RestoreModel } from "./models";
 
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 const TRIALS = `${homedir()}/.cache/quire-model-trials/restore/`;
 /** Where each model's trial copy is, in its own folder. */
 const FOLDERS: Record<string, string> = { "repair-better": "scunet-color-real-psnr-fp16", "repair-best": "fbcnn-color-fp16", "enlarge-small": "swin2sr-lightweight-x2-fp16" };
@@ -115,7 +114,7 @@ const pageFor = async () => {
             args: ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan"],
             files: async (path) => {
                 if (path === "/worker.js") return new Response(script, { headers: { "Content-Type": "text/javascript" } });
-                if (path.startsWith("/ort/")) return new Response(Bun.file(ORT + path.slice(5)), { headers: { "Content-Type": path.endsWith(".mjs") ? "text/javascript" : "application/wasm" } });
+                if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
                 const model = MODELS.find((each) => path === `/m/${each.id}`);
                 if (model) return new Response(Bun.file(trialOf(model)));
                 return undefined;

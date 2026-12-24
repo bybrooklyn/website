@@ -22,7 +22,7 @@ import { dirname, extname, relative, resolve } from "node:path";
 import { themeStyle } from "../src/lib/color";
 import { forEditor } from "./dictation-stubs";
 import { preview } from "./editor/preview";
-import { at, frontmatter, isDraft, listMdx, packageAt, root, slug, stem, writeJson } from "./lib";
+import { at, frontmatter, isDraft, listMdx, root, slug, stem, writeJson, ortAnswer } from "./lib";
 
 const args = process.argv.slice(2);
 const dryRun = args.includes("--dry-run");
@@ -249,7 +249,6 @@ const built = async (name: string) => bundle.outputs.find((output) => output.pat
 const script = await built("main");
 const worker = await built("engine-worker");
 const worklet = await built("capture-worklet");
-const ORT = packageAt("onnxruntime-web", "dist");
 
 async function styles(): Promise<string> {
     const sheet = (name: string) => Bun.file(at(`src/styles/${name}`)).text();
@@ -309,10 +308,7 @@ async function handle(request: Request): Promise<Response> {
     if (url.pathname === "/app.js") return new Response(script, { headers: { "content-type": "text/javascript" } });
     if (url.pathname === "/engine-worker.ts") return new Response(worker, { headers: { "content-type": "text/javascript" } });
     if (url.pathname === "/capture-worklet.js") return new Response(worklet, { headers: { "content-type": "text/javascript" } });
-    if (/^\/ort\/[\w.-]+\.(mjs|wasm)$/.test(url.pathname)) {
-        const file = Bun.file(`${ORT}/${url.pathname.slice(5)}`);
-        return (await file.exists()) ? new Response(file, { headers: { "content-type": url.pathname.endsWith(".wasm") ? "application/wasm" : "text/javascript" } }) : json({ error: "No such file." }, 404);
-    }
+    if (url.pathname.startsWith("/ort/")) return ortAnswer(url.pathname.slice(5)) ?? json({ error: "No such file." }, 404);
     // the spelling check's dictionary, which the site serves from public/
     if (url.pathname === "/quire/words-en.dat") return new Response(Bun.file(at("public/quire/words-en.dat")), { headers: { "content-type": "application/octet-stream" } });
     if (url.pathname.startsWith("/fonts/")) {

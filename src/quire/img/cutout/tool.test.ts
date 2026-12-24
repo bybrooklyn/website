@@ -13,10 +13,9 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { imgPage } from "../../../../scripts/img-page";
 import { CUT_TIERS } from "../parts/models";
-import { packageAt } from "../../../../scripts/lib";
+import { ortAnswer } from "../../../../scripts/lib";
 
 const TRIALS = `${homedir()}/.cache/quire-model-trials/parts/`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 
 test("in imgQuire, Cut out is asked first, makes a step that exports with transparency at full size, offers a color or PNG for a JPEG, and draws the same reopened with no request", async () => {
     const quick = CUT_TIERS.find((tier) => tier.id === "cut-quick")!;
@@ -25,10 +24,7 @@ test("in imgQuire, Cut out is asked first, makes a step that exports with transp
     const worker = await built.outputs[0]!.text();
     const page = await imgPage("img-cutout", { width: 1300, height: 820 }, async (path) => {
         if (path === "/finder.ts") return new Response(worker, { headers: { "Content-Type": "text/javascript" } });
-        if (path.startsWith("/ort/") && !path.includes("..")) {
-            const file = Bun.file(ORT + path.slice(5));
-            if (await file.exists()) return new Response(file, { headers: { "Content-Type": path.endsWith(".wasm") ? "application/wasm" : "text/javascript" } });
-        }
+        if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
         return undefined;
     });
     if (!page) return;

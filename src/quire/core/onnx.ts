@@ -11,10 +11,10 @@
 /** Where ONNX Runtime's files are served from. The build copies them there (astro.config.ts); this one line is the whole switch to another build. */
 export const RUNTIME = "/ort/";
 
-/** The builds of ONNX Runtime there are, each with the JavaScript that drives it and the WebAssembly module and glue it loads. */
+/** The builds of ONNX Runtime there are, each with the JavaScript that drives it and the WebAssembly module and glue it loads. The WebGPU module is too large for Cloudflare Pages as it is, so it is served gzipped (scripts/lib.ts). */
 const FILES = {
     wasm: { api: "ort.wasm.min.mjs", glue: "ort-wasm-simd-threaded.mjs", wasm: "ort-wasm-simd-threaded.wasm" },
-    jsep: { api: "ort.min.mjs", glue: "ort-wasm-simd-threaded.jsep.mjs", wasm: "ort-wasm-simd-threaded.jsep.wasm" },
+    jsep: { api: "ort.min.mjs", glue: "ort-wasm-simd-threaded.jsep.mjs", wasm: "ort-wasm-simd-threaded.jsep.wasm.gz" },
 } as const;
 
 /** The name of a build of ONNX Runtime: WebAssembly alone, or with WebGPU (JSEP). */
@@ -22,10 +22,17 @@ export type Flavor = keyof typeof FILES;
 
 /** The part of the ONNX Runtime module every user sets: where its files are, and its threads. */
 export interface OrtBase {
-    env: { wasm: { wasmPaths: unknown; numThreads: number; simd: boolean; proxy: boolean } };
+    env: { wasm: { wasmPaths: unknown; wasmBinary?: ArrayBuffer; numThreads: number; simd: boolean; proxy: boolean } };
 }
 
 const modules = new Map<string, Promise<unknown>>();
+
+/** A gzipped file, unpacked as it arrives. */
+async function unpacked(address: string): Promise<ArrayBuffer> {
+    const answer = await fetch(address);
+    if (!answer.ok || !answer.body) throw new Error(`${address} answered ${answer.status}`);
+    return new Response(answer.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
 
 /** ONNX Runtime of one build, fetched from `base` the first time it is wanted. */
 export function ortFor<T extends OrtBase = OrtBase>(flavor: Flavor, base = RUNTIME): Promise<T> {
@@ -34,9 +41,11 @@ export function ortFor<T extends OrtBase = OrtBase>(flavor: Flavor, base = RUNTI
     if (!loading) {
         const where = new URL(base, self.location.href).href;
         const files = FILES[flavor];
-        loading = import(/* @vite-ignore */ where + files.api).then((module: T & { default?: T }) => {
+        const packed = files.wasm.endsWith(".gz") ? unpacked(where + files.wasm) : undefined;
+        loading = Promise.all([import(/* @vite-ignore */ where + files.api) as Promise<T & { default?: T }>, packed]).then(([module, binary]) => {
             const ort = module.default ?? module;
             ort.env.wasm.wasmPaths = { mjs: where + files.glue, wasm: where + files.wasm };
+            if (binary) ort.env.wasm.wasmBinary = binary;
             return ort;
         });
         modules.set(key, loading);

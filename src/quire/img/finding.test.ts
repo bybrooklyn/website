@@ -10,10 +10,9 @@ import { expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { imgPage } from "../../../scripts/img-page";
 import { PART_TIERS } from "./parts/models";
-import { packageAt } from "../../../scripts/lib";
+import { ortAnswer } from "../../../scripts/lib";
 
 const TRIALS = `${homedir()}/.cache/quire-model-trials/parts/`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 const REPOS = new Set(PART_TIERS.flatMap((tier) => tier.files.map((each) => each.repo)));
 
 test("Find asks first, fetches only when told, and presses, Alt-presses, Subject and Background make found parts that draw the same reopened; the only requests are the model's and the runtime's", async () => {
@@ -23,10 +22,7 @@ test("Find asks first, fetches only when told, and presses, Alt-presses, Subject
     const worker = await built.outputs[0]!.text();
     const page = await imgPage("img-finding", { width: 1300, height: 820 }, async (path) => {
         if (path === "/finder.ts") return new Response(worker, { headers: { "Content-Type": "text/javascript" } });
-        if (path.startsWith("/ort/") && !path.includes("..")) {
-            const file = Bun.file(ORT + path.slice(5));
-            if (await file.exists()) return new Response(file, { headers: { "Content-Type": path.endsWith(".wasm") ? "application/wasm" : "text/javascript" } });
-        }
+        if (path.startsWith("/ort/")) return ortAnswer(path.slice(5));
         return undefined;
     });
     if (!page) return;

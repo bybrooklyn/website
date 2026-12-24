@@ -11,11 +11,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { browser, chromium, type Browser } from "./browser";
-import { packageAt } from "./lib";
+import { ortFile } from "./lib";
 
 /** Where the models were fetched to for trials. */
 export const TRIALS = `${homedir()}/.cache/quire-model-trials/ocr`;
-const ORT = `${packageAt("onnxruntime-web", "dist")}/`;
 const QUIRE = `${import.meta.dir}/../src/quire`;
 
 /** The worker's script: the fixtures, and reading one with a size's models on a place, off the page's thread as imgQuire reads. */
@@ -156,9 +155,11 @@ export async function readPage(args: string[] = []): Promise<{ tab: Browser; clo
             const path = new URL(request.url).pathname;
             if (path === "/") return new Response(`<!doctype html><meta charset="utf-8"><body><script type="module">${PAGE}</script>`, { headers: { ...isolated, "Content-Type": "text/html" } });
             if (path === "/worker.js") return new Response(script, { headers: { ...isolated, "Content-Type": "text/javascript" } });
-            const file = path.startsWith("/ort/") ? Bun.file(ORT + path.slice(5)) : path.startsWith("/models/") ? Bun.file(`${TRIALS}/${path.slice(8)}`) : undefined;
+            const runtime = path.startsWith("/ort/") ? ortFile(path.slice(5)) : undefined;
+            if (runtime) return new Response(runtime.body, { headers: { ...isolated, "Content-Type": runtime.type } });
+            const file = path.startsWith("/models/") ? Bun.file(`${TRIALS}/${path.slice(8)}`) : undefined;
             if (!file || path.includes("..") || !(await file.exists())) return new Response("missing", { status: 404 });
-            return new Response(file, { headers: { ...isolated, "Content-Type": path.endsWith(".wasm") ? "application/wasm" : path.endsWith(".mjs") ? "text/javascript" : "application/octet-stream" } });
+            return new Response(file, { headers: { ...isolated, "Content-Type": "application/octet-stream" } });
         },
     });
     const tab = await browser({ args });
